@@ -1,0 +1,59 @@
+{% extends "admin/base_admin.html" %}
+{% from "macros/icons.html" import icon %}
+{% from "macros/ui.html" import empty_state %}
+
+{% block title %}Журнал исходящих писем — Панель администратора{% endblock %}
+{% block workspace_title %}Журнал исходящих писем (имитация e-mail){% endblock %}
+{% block workspace_subtitle %}
+  <p class="text-sm text-muted" style="margin:0.25rem 0 0;">
+    В локальной офлайн-версии все системные письма (статусы заявок, ответы на обращения и ссылки сброса пароля) сохраняются здесь.
+  </p>
+{% endblock %}
+
+{% block workspace_body %}
+  <form method="get" action="/admin/emails" class="filter-bar" aria-label="Фильтр писем">
+    <div class="field" style="flex:1 1 12rem;">
+      <label class="field__label" for="em-type">Категория</label>
+      <select class="select" id="em-type" name="related_type">
+        <option value="">Все письма</option>
+        {% for k, lbl in email_type_labels.items() %}
+          <option value="{{ k }}" {% if filters.related_type == k %}selected{% endif %}>{{ lbl }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="field" style="flex:1.5 1 15rem;">
+      <label class="field__label" for="em-q">Поиск</label>
+      <input class="input" id="em-q" name="q" type="search" value="{{ filters.q }}" placeholder="E-mail получателя, тема или текст">
+    </div>
+    <div style="display:flex; gap:0.5rem;">
+      <button type="submit" class="btn btn--primary btn--sm">{{ icon('search', 'sm') }} Найти</button>
+      {% if filters.related_type or filters.q %}
+        <a class="btn btn--ghost btn--sm" href="/admin/emails">Сбросить</a>
+      {% endif %}
+    </div>
+  </form>
+
+  {% if emails %}
+    <div class="form-stack">
+      {% for m in emails %}
+        <article class="panel">
+          <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:baseline; gap:var(--space-2); margin-bottom:0.4rem;">
+            <div>
+              <strong style="font-size:var(--text-md);">{{ m.subject }}</strong>
+              <span class="badge badge--info" style="margin-inline-start:0.4rem;">{{ email_type_labels.get(m.related_type, m.related_type or 'Письмо') }}</span>
+            </div>
+            <span class="mono text-xs text-muted">{{ m.created_at | ru_datetime }}</span>
+          </div>
+          <div class="text-xs text-muted" style="margin-bottom:var(--space-3);">
+            Кому: <strong class="mono">{{ m.to_email }}</strong> · Статус: {{ m.status }}
+          </div>
+          <pre style="margin:0; padding:0.75rem 1rem; background:var(--bg-page); border:1px solid var(--border-subtle); border-radius:var(--radius-control); font-family:var(--font-sans); font-size:var(--text-sm); white-space:pre-wrap; word-break:break-word;">{{ m.body }}</pre>
+        </article>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="panel">
+      {{ empty_state('mail', 'Исходящих писем нет', 'По выбранному фильтру записей не найдено.', '/admin/emails', 'Показать все письма') }}
+    </div>
+  {% endif %}
+{% endblock %}

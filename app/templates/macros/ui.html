@@ -1,0 +1,94 @@
+{% from "macros/icons.html" import icon %}
+
+{# Статус заявки: всегда иконка + текст + семантическая заливка #}
+{% macro status_badge(status, label='') -%}
+  {% set map = {
+    'draft':              ('neutral', 'file-text',      'Черновик'),
+    'submitted':          ('info',    'clock',          'Подана'),
+    'under_review':       ('info',    'search',         'На проверке'),
+    'docs_needed':        ('warning', 'alert-triangle', 'Нужны документы'),
+    'audition_scheduled': ('accent',  'calendar',       'Прослушивание назначено'),
+    'audition_passed':    ('success', 'check-circle',   'Прослушивание пройдено'),
+    'no_show':            ('warning', 'alert-circle',   'Неявка'),
+    'enrolled':           ('success', 'check-circle',   'Зачислен'),
+    'rejected':           ('error',   'alert-circle',   'Отказ'),
+    'withdrawn':          ('neutral', 'x',              'Отозвана'),
+    'new':                ('info',    'clock',          'Новое'),
+    'in_progress':        ('warning', 'search',         'В работе'),
+    'resolved':           ('success', 'check-circle',   'Решено')
+  } %}
+  {% set cfg = map.get(status, ('neutral', 'info', label or status)) %}
+  <span class="badge badge--{{ cfg[0] }}">{{ icon(cfg[1], 'sm') }} {{ label or cfg[2] }}</span>
+{%- endmacro %}
+
+{# Семантическое уведомление #}
+{% macro alert_box(kind, title, text='') -%}
+  {% set ic = {'error': 'alert-circle', 'success': 'check-circle', 'warning': 'alert-triangle', 'info': 'info'}.get(kind, 'info') %}
+  <div class="alert alert--{{ kind }}" role="{{ 'alert' if kind == 'error' else 'status' }}">
+    <span class="alert__icon">{{ icon(ic) }}</span>
+    <div>
+      {% if title %}<strong>{{ title }}</strong>{% endif %}
+      {% if text %}<div>{{ text }}</div>{% endif %}
+    </div>
+  </div>
+{%- endmacro %}
+
+{# Сводка ошибок формы с якорными ссылками и автофокусом #}
+{% macro error_summary(errors) -%}
+  {% if errors %}
+  <div class="error-summary" role="alert" tabindex="-1" data-autofocus="1" aria-labelledby="form-error-summary-title">
+    <h2 id="form-error-summary-title" class="error-summary__title">
+      {{ icon('alert-circle') }} Проверьте заполнение полей
+    </h2>
+    <ul class="error-summary__list">
+      {% for field, msg in errors.items() %}
+        <li>
+          {% if field != '_form' %}
+            <a href="#field-{{ field }}">{{ msg }}</a>
+          {% else %}
+            {{ msg }}
+          {% endif %}
+        </li>
+      {% endfor %}
+    </ul>
+  </div>
+  {% endif %}
+{%- endmacro %}
+
+{# Пустое состояние с призывом к действию #}
+{% macro empty_state(icon_name, title, text, cta_href='', cta_label='') -%}
+  <div class="empty-state">
+    <div class="empty-state__icon">{{ icon(icon_name, 'lg') }}</div>
+    <h3>{{ title }}</h3>
+    <p class="text-muted">{{ text }}</p>
+    {% if cta_href and cta_label %}
+      <a class="btn btn--primary" href="{{ cta_href }}">{{ cta_label }}</a>
+    {% endif %}
+  </div>
+{%- endmacro %}
+
+{# Нотный стан — разделитель #}
+{% macro stave_divider(compact=False) -%}
+  <div class="stave-rule {{ 'stave-rule--compact' if compact else '' }}" aria-hidden="true"></div>
+{%- endmacro %}
+
+{# Мастер 4 шагов подачи заявки #}
+{% macro wizard_stepper(step) -%}
+  {% set steps = [
+    (1, 'Ребёнок'),
+    (2, 'Программа'),
+    (3, 'Прослушивание'),
+    (4, 'Документы и согласие')
+  ] %}
+  <ol class="stave-stepper" aria-label="Этапы подачи заявки">
+    {% for num, lbl in steps %}
+      {% set st = 'is-done' if num < step else ('is-active' if num == step else '') %}
+      <li class="stave-stepper__item {{ st }}" {% if num == step %}aria-current="step"{% endif %}>
+        <span class="stave-stepper__dot">
+          {% if num < step %}{{ icon('check-circle', 'sm') }}{% else %}{{ num }}{% endif %}
+        </span>
+        <span class="stave-stepper__label">{{ lbl }}</span>
+      </li>
+    {% endfor %}
+  </ol>
+{%- endmacro %}

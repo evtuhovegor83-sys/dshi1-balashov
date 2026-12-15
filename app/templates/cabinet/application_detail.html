@@ -1,0 +1,208 @@
+{% extends "cabinet/base_cabinet.html" %}
+{% from "macros/icons.html" import icon %}
+{% from "macros/ui.html" import status_badge, alert_box %}
+
+{% block title %}Заявка {{ app_obj.number }} — {{ site.school_short_name }}{% endblock %}
+{% block workspace_title %}Заявка <span class="mono">{{ app_obj.number }}</span>{% endblock %}
+{% block workspace_subtitle %}
+  <div style="display:flex; flex-wrap:wrap; align-items:center; gap:var(--space-2); margin-top:0.35rem;">
+    {{ status_badge(app_obj.status, app_obj.status_label) }}
+    <span class="text-sm text-muted">{{ app_obj.child.full_name }} · {{ app_obj.program.name }}</span>
+  </div>
+{% endblock %}
+{% block workspace_actions %}
+  <a class="btn btn--ghost btn--sm" href="/cabinet/applications">{{ icon('arrow-left', 'sm') }} Ко всем заявкам</a>
+{% endblock %}
+
+{% block workspace_body %}
+  {% if submitted %}
+    {{ alert_box('success', 'Заявка зарегистрирована', 'Индивидуальный номер ' ~ app_obj.number ~ ' закреплён в системе, копия направлена в журнал исходящей почты.') }}
+  {% endif %}
+  {% if msg %}
+    {{ alert_box('success', msg) }}
+  {% endif %}
+  {% if err %}
+    {{ alert_box('error', 'Действие не выполнено', err) }}
+  {% endif %}
+
+  {% if app_obj.status == 'docs_needed' %}
+    {{ alert_box('warning', 'Приёмная комиссия запросила догрузку документов', app_obj.docs_needed_comment or 'Загрузите недостающие сканы ниже и нажмите «Отправить на повторную проверку».') }}
+  {% elif app_obj.status == 'rejected' and app_obj.decision_reason %}
+    {{ alert_box('error', 'Решение комиссии: отказ', app_obj.decision_reason) }}
+  {% elif app_obj.status == 'enrolled' and app_obj.enrollment %}
+    {{ alert_box('success', 'Поздравляем! Ребёнок зачислен в школу', 'Учебная группа: ' ~ app_obj.enrollment.group.name ~ ' (' ~ (app_obj.enrollment.order_number or 'приказ оформлен') ~ '). ' ~ (app_obj.enrollment.group.schedule_note or '')) }}
+  {% endif %}
+
+  <div style="display:grid; grid-template-columns:1.35fr 1fr; gap:var(--space-5); align-items:start;" class="app-detail-grid">
+    <div class="form-stack">
+      {# Сведения о заявке #}
+      <div class="panel">
+        <h2 style="font-size:var(--text-xl);">Данные заявления</h2>
+        <dl style="display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:var(--space-3); margin:0; font-size:var(--text-sm);">
+          <div><dt class="text-xs text-muted">Поступающий</dt><dd style="margin:0.15rem 0 0; font-weight:600;">{{ app_obj.child.full_name }}</dd></div>
+          <div><dt class="text-xs text-muted">Дата рождения</dt><dd style="margin:0.15rem 0 0;" class="mono">{{ app_obj.child.birth_date | ru_short_date }}</dd></div>
+          <div><dt class="text-xs text-muted">Отделение</dt><dd style="margin:0.15rem 0 0;">{{ app_obj.program.department.name }}</dd></div>
+          <div><dt class="text-xs text-muted">Программа</dt><dd style="margin:0.15rem 0 0; font-weight:600;">{{ app_obj.program.name }}</dd></div>
+          <div><dt class="text-xs text-muted">Набор</dt><dd style="margin:0.15rem 0 0;">{{ app_obj.intake.academic_year }}</dd></div>
+          <div><dt class="text-xs text-muted">Инструмент</dt><dd style="margin:0.15rem 0 0;">{{ app_obj.instrument_choice or '—' }}</dd></div>
+          {% if app_obj.audition_score is not none %}
+            <div><dt class="text-xs text-muted">Оценка комиссии</dt><dd style="margin:0.15rem 0 0;" class="mono"><strong>{{ app_obj.audition_score }} баллов</strong></dd></div>
+          {% endif %}
+          {% if app_obj.staff_comment %}
+            <div style="grid-column:1 / -1;"><dt class="text-xs text-muted">Комментарий комиссии</dt><dd style="margin:0.15rem 0 0;">{{ app_obj.staff_comment }}</dd></div>
+          {% endif %}
+        </dl>
+      </div>
+
+      {# Прослушивание: текущая бронь / перенос / отмена / запись #}
+      <div class="panel">
+        <h2 style="font-size:var(--text-xl);">Вступительное прослушивание</h2>
+        {% set ab = app_obj.active_booking %}
+        {% if ab and ab.slot %}
+          <div style="padding:var(--space-4); background:var(--bg-page); border:1px solid var(--color-accent); border-radius:var(--radius-control); margin-bottom:var(--space-4);">
+            <div class="mono" style="font-weight:700; font-size:var(--text-md);">
+              {{ ab.slot.slot_date | ru_date }} · {{ ab.slot.start_time.strftime('%H:%M') }}–{{ ab.slot.end_time.strftime('%H:%M') }}
+            </div>
+            <div class="text-sm" style="margin:0.25rem 0;">{{ ab.slot.room }}</div>
+            <div class="text-xs text-muted">Комиссия: {{ ab.slot.commission_members }}</div>
+          </div>
+          {% if can_book_slot %}
+            <form method="post" action="/cabinet/applications/{{ app_obj.id }}/cancel-slot" style="margin-bottom:var(--space-4);">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+              <button type="submit" class="btn btn--ghost btn--sm">Отменить запись на слот</button>
+              <span class="text-xs text-muted" style="margin-inline-start:0.5rem;">Доступно не позднее чем за 24 ч до начала.</span>
+            </form>
+          {% endif %}
+        {% else %}
+          <p class="text-sm text-muted">Время прослушивания ещё не назначено.</p>
+        {% endif %}
+
+        {% if can_book_slot and available_slots %}
+          <form method="post" action="/cabinet/applications/{{ app_obj.id }}/book-slot" class="form-stack">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <div class="field">
+              <label class="field__label" for="slot-select">{{ 'Перенести на другой слот' if ab else 'Выбрать свободный слот' }}</label>
+              <select class="select" id="slot-select" name="slot_id" required>
+                {% for item in available_slots %}
+                  {% set s = item.slot %}
+                  <option value="{{ s.id }}" {% if item.free == 0 or (ab and ab.slot_id == s.id) %}disabled{% endif %}>
+                    {{ s.slot_date | ru_short_date }} {{ s.start_time.strftime('%H:%M') }}–{{ s.end_time.strftime('%H:%M') }} · {{ s.room }} (свободно {{ item.free }}/{{ s.capacity }})
+                  </option>
+                {% endfor %}
+              </select>
+            </div>
+            <div>
+              <button type="submit" class="btn btn--primary btn--sm">{{ 'Перенести запись' if ab else 'Записаться на слот' }}</button>
+            </div>
+          </form>
+        {% elif app_obj.status == 'no_show' and app_obj.reschedule_after_noshow_used %}
+          <p class="text-xs text-muted">Лимит повторной записи после неявки (1 раз) уже использован. Свяжитесь с комиссией: {{ site.phone_main }}.</p>
+        {% endif %}
+      </div>
+
+      {# Документы заявки #}
+      <div class="panel">
+        <h2 style="font-size:var(--text-xl);">Прикреплённые документы</h2>
+        {% if app_obj.documents %}
+          <ul style="list-style:none; margin:0 0 var(--space-4); padding:0; display:grid; gap:0.5rem;">
+            {% for doc in app_obj.documents %}
+              <li style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:var(--space-2); padding:0.6rem 0.8rem; background:var(--bg-page); border:1px solid var(--border-subtle); border-radius:var(--radius-control); font-size:var(--text-sm);">
+                <div>
+                  <strong>{{ doc.type_label }}</strong> · {{ doc.original_filename }}
+                  <span class="mono text-xs text-muted">({{ (doc.file_size / 1024) | round(1) }} КБ)</span>
+                  {% if doc.is_verified %}
+                    <span class="badge badge--success" style="margin-inline-start:0.4rem;">Проверен</span>
+                  {% else %}
+                    <span class="badge badge--neutral" style="margin-inline-start:0.4rem;">Ожидает проверки</span>
+                  {% endif %}
+                </div>
+                <a class="btn btn--ghost btn--sm" href="/cabinet/documents/{{ doc.id }}">{{ icon('download', 'sm') }} Скачать</a>
+              </li>
+            {% endfor %}
+          </ul>
+        {% else %}
+          <p class="text-sm text-muted">Сканы документов ещё не загружены.</p>
+        {% endif %}
+
+        {% if can_upload_docs %}
+          <form method="post" action="/cabinet/applications/{{ app_obj.id }}/documents" enctype="multipart/form-data" style="display:flex; flex-wrap:wrap; gap:var(--space-3); align-items:flex-end;">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <input type="hidden" name="return_to" value="detail">
+            <div class="field" style="flex:1 1 12rem;">
+              <label class="field__label" for="det-doc-type">Тип документа</label>
+              <select class="select" id="det-doc-type" name="doc_type">
+                {% for key, lbl in doc_types.items() %}
+                  <option value="{{ key }}">{{ lbl }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="field" style="flex:1.3 1 14rem;">
+              <label class="field__label" for="det-file">Файл (PDF/JPG/PNG, до 5 МБ)</label>
+              <input class="input" id="det-file" name="file" type="file" accept=".pdf,.jpg,.jpeg,.png" required>
+            </div>
+            <button type="submit" class="btn btn--secondary btn--sm">{{ icon('upload', 'sm') }} Загрузить</button>
+          </form>
+        {% endif %}
+
+        {% if app_obj.status == 'docs_needed' %}
+          <form method="post" action="/cabinet/applications/{{ app_obj.id }}/resubmit-docs" style="margin-top:var(--space-4); padding-top:var(--space-4); border-top:1px solid var(--border-subtle);">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <button type="submit" class="btn btn--primary">Отправить документы на повторную проверку</button>
+          </form>
+        {% endif %}
+      </div>
+
+      {% if can_withdraw %}
+        <div class="panel" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:var(--space-3);">
+          <div>
+            <strong>Отозвать заявку</strong>
+            <div class="text-xs text-muted">Заявка перейдёт в статус «Отозвана», а забронированный слот освободится.</div>
+          </div>
+          <button type="button" class="btn btn--danger btn--sm" data-open-dialog="withdraw-dialog">Отозвать заявку</button>
+        </div>
+      {% endif %}
+    </div>
+
+    {# Правая колонка: таймлайн статусов #}
+    <aside class="panel">
+      <h2 style="font-size:var(--text-xl);">История статусов</h2>
+      {% if timeline %}
+        <ul class="timeline">
+          {% for ev in timeline %}
+            <li class="timeline__item">
+              <div class="timeline__time">{{ ev.created_at | ru_datetime }}</div>
+              <div class="text-sm">{{ ev.summary }}</div>
+            </li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <p class="text-sm text-muted">История пока пуста.</p>
+      {% endif %}
+    </aside>
+  </div>
+
+  {% if can_withdraw %}
+  <dialog id="withdraw-dialog" class="modal" closedby="any" aria-labelledby="withdraw-title">
+    <div class="modal__header">
+      <h1 id="withdraw-title" class="modal__title">Отозвать заявку {{ app_obj.number }}?</h1>
+      <form method="dialog">
+        <button type="submit" class="icon-btn" aria-label="Закрыть">{{ icon('x', 'sm') }}</button>
+      </form>
+    </div>
+    <div class="modal__body">
+      <p style="margin:0;">После отзыва заявку нельзя будет восстановить, а выбранный слот прослушивания станет доступен другим поступающим.</p>
+    </div>
+    <div class="modal__footer">
+      <form method="dialog">
+        <button type="submit" class="btn btn--ghost" autofocus>Оставить заявку</button>
+      </form>
+      <form method="post" action="/cabinet/applications/{{ app_obj.id }}/withdraw">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <button type="submit" class="btn btn--danger">Подтвердить отзыв</button>
+      </form>
+    </div>
+  </dialog>
+  {% endif %}
+
+  <style>@media (max-width: 960px) { .app-detail-grid { grid-template-columns: 1fr !important; } }</style>
+{% endblock %}

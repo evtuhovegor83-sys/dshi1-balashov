@@ -1,0 +1,189 @@
+{% extends "base.html" %}
+{% from "macros/icons.html" import icon %}
+{% from "macros/ui.html" import alert_box, stave_divider, wizard_stepper %}
+
+{% block title %}Как поступить в школу — {{ site.school_short_name }}{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="/static/css/public.css">{% endblock %}
+
+{% block content %}
+<section class="section">
+  <div class="container">
+    <nav aria-label="Хлебные крошки">
+      <ol class="breadcrumbs">
+        <li><a href="/">Главная</a></li>
+        <li aria-hidden="true">{{ icon('chevron-right', 'sm') }}</li>
+        <li aria-current="page">Поступающим</li>
+      </ol>
+    </nav>
+
+    <div class="section-head">
+      <div>
+        <h1>Правила приёма и вступительных прослушиваний</h1>
+        <p class="lead" style="margin:0;">Порядок приёма регламентирован приказом Министерства культуры РФ от 17.03.2025 № 468 и Правилами приёма ГУ ДО «ДШИ № 1» г. Балашова.</p>
+      </div>
+      {% if active_intake %}
+        <a class="btn btn--primary" href="{{ '/cabinet/apply' if current_user else '/auth/register' }}">Подать заявку онлайн</a>
+      {% endif %}
+    </div>
+
+    {% if active_intake %}
+      {{ alert_box('success', 'Приём открыт: ' ~ active_intake.title, 'Подача заявлений до ' ~ (active_intake.end_date | ru_date) ~ '. Возраст поступающего рассчитывается на ' ~ (active_intake.age_cutoff_date | ru_short_date) ~ '.') }}
+    {% else %}
+      {{ alert_box('warning', 'Приём заявлений сейчас закрыт', 'Основная кампания проходит ежегодно с 15 апреля по 15 июня. Вы можете ознакомиться с программами и уточнить детали по тел. ' ~ site.phone_main ~ '.') }}
+    {% endif %}
+
+    <div class="panel" style="margin-bottom:var(--space-6);">
+      <h2>Как устроена онлайн-подача</h2>
+      {{ wizard_stepper(1) }}
+      <p class="text-sm text-muted" style="margin:0;">
+        После отправки заявления системе присваивается индивидуальный номер вида <code class="mono">ДШИ-2026-0001</code>. Отмена или перенос времени прослушивания онлайн доступны не позднее чем за <strong>24 часа</strong> до начала слота.
+      </p>
+    </div>
+
+    <div class="detail-split" style="margin-bottom:var(--space-7);">
+      <div>
+        <h2>Возрастные требования по ФГТ</h2>
+        <div tabindex="0" role="region" aria-label="Возрастные требования" class="table-wrap" style="margin-bottom:var(--space-6);">
+          <table class="data-table data-table--stack">
+            <thead>
+              <tr>
+                <th>Категория программ</th>
+                <th>Срок обучения</th>
+                <th>Возраст на 1 сентября</th>
+                <th>Отбор</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td data-label="Категория"><strong>Предпрофессиональные (ДПОП)</strong></td>
+                <td data-label="Срок" class="mono">8 лет (+1 доп.)</td>
+                <td data-label="Возраст">от 6 лет 6 мес. до 9 лет включительно</td>
+                <td data-label="Отбор">Индивидуальный отбор (рейтинг)</td>
+              </tr>
+              <tr>
+                <td data-label="Категория"><strong>Предпрофессиональные (ДПОП)</strong></td>
+                <td data-label="Срок" class="mono">5 лет (+1 доп.)</td>
+                <td data-label="Возраст">от 10 до 12 лет включительно</td>
+                <td data-label="Отбор">Индивидуальный отбор (рейтинг)</td>
+              </tr>
+              <tr>
+                <td data-label="Категория"><strong>Общеразвивающие (ДОП, бюджет)</strong></td>
+                <td data-label="Срок" class="mono">2 / 5 / 7 лет</td>
+                <td data-label="Возраст">от 5 до 12 лет (зависит от программы)</td>
+                <td data-label="Отбор">Творческое собеседование / прослушивание</td>
+              </tr>
+              <tr>
+                <td data-label="Категория"><strong>Раннее эстетическое развитие (платно)</strong></td>
+                <td data-label="Срок" class="mono">2 года</td>
+                <td data-label="Возраст">от 3 до 5 лет включительно</td>
+                <td data-label="Отбор">Игровое знакомство с педагогом</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h2>Преимущественное право и апелляция</h2>
+        <div class="panel">
+          <p class="text-sm">
+            <strong>Преимущественное право зачисления (п. 2.5 Правил):</strong> дети-сироты, дети, оставшиеся без попечения родителей, дети-инвалиды, дети с ОВЗ и дети участников специальной военной операции.
+          </p>
+          <p class="text-sm" style="margin-bottom:0;">
+            <strong>Итоги и апелляция:</strong> пофамильные списки и баллы индивидуального отбора публикуются не позднее <strong>3 рабочих дней</strong> после прослушивания. При несогласии с результатами или порядком проведения родители вправе подать апелляцию — комиссия рассматривает её в течение <strong>1 рабочего дня</strong>.
+          </p>
+        </div>
+      </div>
+
+      <div>
+        <h2>Пакет документов</h2>
+        <ul class="doc-checklist">
+          <li>
+            <span class="doc-checklist__icon">{{ icon('file-text') }}</span>
+            <div>
+              <strong>Заявление родителя (законного представителя)</strong>
+              <div class="text-xs text-muted">Формируется автоматически в личном кабинете на портале.</div>
+            </div>
+          </li>
+          <li>
+            <span class="doc-checklist__icon">{{ icon('check-circle') }}</span>
+            <div>
+              <strong>Согласие на обработку персональных данных</strong>
+              <div class="text-xs text-muted">Обязательное подтверждение по 152-ФЗ (фиксируются дата и версия).</div>
+            </div>
+          </li>
+          <li>
+            <span class="doc-checklist__icon">{{ icon('file-text') }}</span>
+            <div>
+              <strong>Копия свидетельства о рождении ребёнка</strong>
+              <div class="text-xs text-muted">PDF, JPG или PNG до 5 МБ (оригинал приносится на прослушивание).</div>
+            </div>
+          </li>
+          <li>
+            <span class="doc-checklist__icon">{{ icon('file-text') }}</span>
+            <div>
+              <strong>Копия паспорта родителя и СНИЛС ребёнка</strong>
+              <div class="text-xs text-muted">СНИЛС проверяется по контрольной сумме.</div>
+            </div>
+          </li>
+          <li>
+            <span class="doc-checklist__icon">{{ icon('alert-triangle') }}</span>
+            <div>
+              <strong>Медицинская справка от педиатра</strong>
+              <div class="text-xs text-muted">Обязательна для ДПП «Хореографическое творчество» (отсутствие противопоказаний).</div>
+            </div>
+          </li>
+          <li>
+            <span class="doc-checklist__icon">{{ icon('user') }}</span>
+            <div>
+              <strong>2 фотографии ребёнка 3×4</strong>
+              <div class="text-xs text-muted">Передаются в день индивидуального отбора для личного дела.</div>
+            </div>
+          </li>
+        </ul>
+      </div>
+    </div>
+
+    {{ stave_divider() }}
+
+    <h2>Ближайшие открытые слоты прослушиваний</h2>
+    {% if slots %}
+      <div tabindex="0" role="region" aria-label="Расписание ближайших прослушиваний" class="table-wrap">
+        <table class="data-table data-table--stack">
+          <thead>
+            <tr>
+              <th>Дата и время</th>
+              <th>Отделение</th>
+              <th>Кабинет</th>
+              <th>Комиссия</th>
+              <th>Свободные места</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for item in slots %}
+              <tr>
+                <td data-label="Дата и время" class="mono">
+                  <strong>{{ item.slot.slot_date | ru_short_date }}</strong><br>
+                  {{ item.slot.start_time.strftime('%H:%M') }}–{{ item.slot.end_time.strftime('%H:%M') }}
+                </td>
+                <td data-label="Отделение">
+                  <a href="/departments/{{ item.slot.department.slug }}">{{ item.slot.department.name }}</a>
+                </td>
+                <td data-label="Кабинет">{{ item.slot.room }}</td>
+                <td data-label="Комиссия" class="text-xs text-muted">{{ item.slot.commission_members }}</td>
+                <td data-label="Места">
+                  {% if item.free > 0 %}
+                    <span class="badge badge--success">{{ item.free }} из {{ item.slot.capacity }}</span>
+                  {% else %}
+                    <span class="badge badge--error">Занято</span>
+                  {% endif %}
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <p class="text-muted">Слоты прослушиваний будут опубликованы после открытия набора.</p>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% from "macros/ui.html" import stave_divider %}
+
+{% block title %}Внутренняя ошибка (500) — {{ site.school_short_name }}{% endblock %}
+
+{% block content %}
+<section class="section section--spacious">
+  <div class="container container--prose">
+    <p class="mono text-sm" style="color:var(--status-error); margin-bottom:0.5rem;">Код ошибки 500</p>
+    <h1>Временная ошибка при обработке запроса</h1>
+    {{ stave_divider(compact=True) }}
+    <p class="lead">
+      Сервер не смог завершить действие. Повторите попытку через несколько секунд или позвоните в учебную часть по номеру {{ site.phone_main }}.
+    </p>
+    <div style="display:flex; flex-wrap:wrap; gap:var(--space-3); margin-top:var(--space-5);">
+      <a class="btn btn--primary" href="/">На главную</a>
+    </div>
+  </div>
+</section>
+{% endblock %}

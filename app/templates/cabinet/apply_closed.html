@@ -1,0 +1,13 @@
+{% extends "cabinet/base_cabinet.html" %}
+{% from "macros/ui.html" import alert_box %}
+
+{% block title %}Приём заявок закрыт — {{ site.school_short_name }}{% endblock %}
+{% block workspace_title %}Новая заявка{% endblock %}
+
+{% block workspace_body %}
+  {{ alert_box('warning', 'Приёмная кампания сейчас закрыта', 'Подача новых заявлений доступна только в установленные администрацией сроки набора (обычно с 15 апреля по 15 июня и в период дополнительного набора). Вы можете заранее заполнить профили детей в разделе «Мои дети» или уточнить сроки по тел. ' ~ site.phone_main ~ '.') }}
+  <div style="display:flex; gap:var(--space-3);">
+    <a class="btn btn--primary" href="/cabinet/children">Перейти к профилям детей</a>
+    <a class="btn btn--ghost" href="/admission">Правила приёма</a>
+  </div>
+{% endblock %}

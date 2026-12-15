@@ -1,0 +1,211 @@
+{% from "macros/icons.html" import icon %}
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#F6F0E4">
+  <title>{% block title %}{{ site.school_short_name }}{% endblock %}</title>
+  <meta name="description" content="{% block meta_desc %}Официальный портал и система онлайн-приёма {{ site.school_full_name }}.{% endblock %}">
+  <link rel="icon" type="image/svg+xml" href="/static/img/crest.svg">
+  <link rel="stylesheet" href="/static/css/fonts.css">
+  <link rel="stylesheet" href="/static/css/tokens.css">
+  <link rel="stylesheet" href="/static/css/base.css">
+  <link rel="stylesheet" href="/static/css/components.css">
+  {% block extra_css %}{% endblock %}
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Перейти к основному содержанию</a>
+
+  {# Верхняя служебная полоса: контакты + версия для слабовидящих #}
+  <div class="a11y-bar">
+    <div class="container a11y-bar__inner">
+      <div class="a11y-bar__meta">
+        <a href="tel:{{ site.phone_main | replace(' ', '') | replace('(', '') | replace(')', '') | replace('-', '') }}">
+          {{ icon('phone', 'sm') }} <span>{{ site.phone_main }}</span>
+        </a>
+        <span>{{ icon('map-pin', 'sm') }} г. Балашов, ул. Пушкина, д. 88</span>
+        <span>{{ icon('clock', 'sm') }} {{ site.schedule }}</span>
+      </div>
+      <button
+        type="button"
+        id="a11y-toggle-btn"
+        class="a11y-toggle"
+        aria-expanded="false"
+        aria-controls="a11y-panel"
+      >
+        {{ icon('eye', 'sm') }}
+        <span>Версия для слабовидящих</span>
+      </button>
+    </div>
+  </div>
+
+  {# Выдвижная панель настроек доступности #}
+  <div id="a11y-panel" class="a11y-panel" role="region" aria-label="Настройки версии для слабовидящих">
+    <div class="container a11y-panel__controls">
+      <div class="a11y-group" role="group" aria-label="Размер шрифта">
+        <span class="text-xs text-muted">Шрифт:</span>
+        <button type="button" class="a11y-btn" data-a11y-set="font:base" aria-pressed="true">Обычный</button>
+        <button type="button" class="a11y-btn" data-a11y-set="font:lg" aria-pressed="false">Крупный</button>
+        <button type="button" class="a11y-btn" data-a11y-set="font:xl" aria-pressed="false">Очень крупный</button>
+      </div>
+      <div class="a11y-group" role="group" aria-label="Цветовая схема">
+        <span class="text-xs text-muted">Контраст:</span>
+        <button type="button" class="a11y-btn" data-a11y-set="contrast:normal" aria-pressed="true">Стандарт</button>
+        <button type="button" class="a11y-btn" data-a11y-set="contrast:high" aria-pressed="false">Чёрным по белому</button>
+        <button type="button" class="a11y-btn" data-a11y-set="contrast:inverted" aria-pressed="false">Светлым по чёрному</button>
+      </div>
+      <div class="a11y-group" role="group" aria-label="Изображения">
+        <span class="text-xs text-muted">Фото:</span>
+        <button type="button" class="a11y-btn" data-a11y-set="images:on" aria-pressed="true">Вкл</button>
+        <button type="button" class="a11y-btn" data-a11y-set="images:off" aria-pressed="false">Выкл</button>
+      </div>
+      <button type="button" id="a11y-reset-btn" class="a11y-btn">Сбросить</button>
+    </div>
+  </div>
+
+  {# Единая адаптивная шапка (modern-web-guidance: один nav + native popover) #}
+  <header class="site-header">
+    <div class="container site-header__inner">
+      <a class="brand-link" href="/">
+        <img class="brand-crest" src="/static/img/crest.svg" alt="" width="40" height="40">
+        <span class="brand-text">
+          <span class="brand-text__title">ДШИ № 1</span>
+          <span class="brand-text__sub">г. Балашов · с 1953 г.</span>
+        </span>
+      </a>
+
+      <nav class="site-nav" aria-label="Основная навигация">
+        <button
+          class="menu-button"
+          type="button"
+          popovertarget="site-menu"
+          popovertargetaction="toggle"
+          aria-controls="site-menu"
+        >
+          {{ icon('menu', 'sm') }}
+          <span>Меню</span>
+        </button>
+
+        {% set top_nav_items = [
+          ('/about', 'О школе'),
+          ('/departments', 'Отделения'),
+          ('/teachers', 'Преподаватели'),
+          ('/events', 'Афиша'),
+          ('/news', 'Новости'),
+          ('/admission', 'Поступающим'),
+          ('/svedeniya', 'Сведения'),
+          ('/contacts', 'Контакты')
+        ] %}
+        <ul id="site-menu" class="site-menu" popover="auto">
+          {% for href, title in top_nav_items %}
+            <li>
+              <a href="{{ href }}" {% if current_path == href or (href != '/' and current_path.startswith(href ~ '/')) %}aria-current="page"{% endif %}>
+                {{ title }}
+              </a>
+            </li>
+          {% endfor %}
+          <li class="site-menu__mobile-actions">
+            {% if current_user %}
+              {% if current_user.role == 'admin' %}
+                <a class="btn btn--secondary btn--sm" href="/admin">{{ icon('shield', 'sm') }} Админка</a>
+              {% elif current_user.role == 'secretary' %}
+                <a class="btn btn--secondary btn--sm" href="/staff">{{ icon('file-text', 'sm') }} Комиссия</a>
+              {% else %}
+                <a class="btn btn--primary btn--sm" href="/cabinet">{{ icon('user', 'sm') }} Кабинет</a>
+              {% endif %}
+            {% else %}
+              <a class="btn btn--ghost btn--sm" href="/auth/login">Войти</a>
+              <a class="btn btn--primary btn--sm" href="/auth/register">Подать заявку</a>
+            {% endif %}
+          </li>
+        </ul>
+      </nav>
+
+      <div class="header-actions">
+        {% if current_user %}
+          {% if current_user.role == 'admin' %}
+            <a class="btn btn--secondary btn--sm" href="/admin">{{ icon('shield', 'sm') }} Админка</a>
+          {% elif current_user.role == 'secretary' %}
+            <a class="btn btn--secondary btn--sm" href="/staff">{{ icon('file-text', 'sm') }} Комиссия</a>
+          {% else %}
+            <a class="btn btn--primary btn--sm" href="/cabinet">{{ icon('user', 'sm') }} Кабинет</a>
+          {% endif %}
+        {% else %}
+          <a class="btn btn--ghost btn--sm" href="/auth/login">Войти</a>
+          <a class="btn btn--primary btn--sm" href="/auth/register">Подать заявку</a>
+        {% endif %}
+      </div>
+    </div>
+  </header>
+
+  <main id="main-content" tabindex="-1">
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div>
+          <div style="display:flex; align-items:center; gap:0.75rem; margin-bottom:0.85rem;">
+            <img class="brand-crest" src="/static/img/crest.svg" alt="" width="44" height="44">
+            <div>
+              <div style="font-family:var(--font-display); font-size:1.35rem; font-weight:700; color:var(--text-on-dark);">
+                {{ site.school_short_name }}
+              </div>
+              <div style="font-size:0.78rem; color:var(--text-on-dark-muted);">Саратовская область · основана в 1953 г.</div>
+            </div>
+          </div>
+          <p style="font-size:var(--text-sm); color:var(--text-on-dark-muted); margin-bottom:0.5rem;">
+            {{ site.school_full_name }}
+          </p>
+          <p class="mono" style="font-size:var(--text-xs); color:var(--text-on-dark-muted); margin:0;">
+            ИНН {{ site.inn }} · КПП {{ site.kpp }} · ОГРН {{ site.ogrn }}
+          </p>
+        </div>
+
+        <div>
+          <h2 class="footer-heading">Школа</h2>
+          <ul class="footer-links">
+            <li><a href="/about">О школе и история</a></li>
+            <li><a href="/departments">Отделения и программы</a></li>
+            <li><a href="/teachers">Педагогический состав</a></li>
+            <li><a href="/svedeniya">Сведения об организации</a></li>
+          </ul>
+        </div>
+
+        <div>
+          <h2 class="footer-heading">Поступающим</h2>
+          <ul class="footer-links">
+            <li><a href="/admission">Правила приёма и прослушивания</a></li>
+            <li><a href="/events">Афиша концертов</a></li>
+            <li><a href="/news">Новости школы</a></li>
+            <li><a href="/auth/register">Подать заявку онлайн</a></li>
+            <li><a href="/ui-kit">Дизайн-система</a></li>
+          </ul>
+        </div>
+
+        <div>
+          <h2 class="footer-heading">Контакты</h2>
+          <ul class="footer-links">
+            <li>{{ site.address }}</li>
+            <li><a href="tel:{{ site.phone_main | replace(' ', '') | replace('(', '') | replace(')', '') | replace('-', '') }}">Учебная часть: {{ site.phone_main }}</a></li>
+            <li><a href="tel:{{ site.phone_director | replace(' ', '') | replace('(', '') | replace(')', '') | replace('-', '') }}">Директор: {{ site.phone_director }}</a></li>
+            <li><a href="mailto:{{ site.email }}">{{ site.email }}</a></li>
+            <li>{{ site.schedule }}</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="footer-bottom">
+        <span>© 1953–2026 {{ site.school_short_name }}. Учредитель: Министерство культуры Саратовской области.</span>
+        <span>Обработка персональных данных ведётся в соответствии с 152-ФЗ.</span>
+      </div>
+    </div>
+  </footer>
+
+  <script src="/static/js/ui.js" defer></script>
+  <script src="/static/js/masks.js" defer></script>
+  {% block extra_js %}{% endblock %}
+</body>
+</html>

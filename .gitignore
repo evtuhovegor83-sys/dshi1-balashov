@@ -1,0 +1,17 @@
+# Виртуальное окружение и кэш Python (не заливать на GitHub!)
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Локальная база данных и пользовательские загрузки (создаются автоматически через seed.py)
+data/dshi1.db
+data/dshi1.db-wal
+data/dshi1.db-shm
+data/uploads/*
+!data/uploads/.gitkeep
+
+# Временные файлы Word и ОС
+~$*.docx
+Thumbs.db
+.DS_Store

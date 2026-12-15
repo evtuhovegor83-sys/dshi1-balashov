@@ -1,0 +1,105 @@
+{% extends "cabinet/base_cabinet.html" %}
+{% from "macros/icons.html" import icon %}
+{% from "macros/ui.html" import wizard_stepper, alert_box, error_summary %}
+
+{% block title %}Новая заявка: шаг 4 из 4 — {{ site.school_short_name }}{% endblock %}
+{% block workspace_title %}Документы и отправка заявки{% endblock %}
+{% block workspace_subtitle %}
+  <p class="text-sm text-muted" style="margin:0.2rem 0 0;">
+    Черновик <span class="mono">{{ app_obj.number }}</span> · {{ app_obj.child.full_name }} · «{{ app_obj.program.name }}»
+  </p>
+{% endblock %}
+
+{% block workspace_body %}
+  <div class="panel" style="margin-bottom:var(--space-5);">
+    {{ wizard_stepper(4) }}
+
+    {% if doc_uploaded %}
+      {{ alert_box('success', 'Документ загружен', 'Файл прошёл проверку формата и размера и прикреплён к заявке.') }}
+    {% endif %}
+
+    {{ error_summary(errors) }}
+
+    <div class="panel panel--tinted" style="margin-bottom:var(--space-5);">
+      <h2 style="font-size:var(--text-lg); margin-bottom:var(--space-3);">Сводка заявления</h2>
+      <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:var(--space-3); font-size:var(--text-sm);">
+        <div><span class="text-xs text-muted">Поступающий</span><br><strong>{{ app_obj.child.full_name }}</strong> ({{ app_obj.child.birth_date | ru_short_date }})</div>
+        <div><span class="text-xs text-muted">Программа</span><br><strong>{{ app_obj.program.name }}</strong> ({{ app_obj.program.department.short_name }})</div>
+        <div>
+          <span class="text-xs text-muted">Прослушивание</span><br>
+          {% if selected_slot %}
+            <strong class="mono">{{ selected_slot.slot_date | ru_short_date }} {{ selected_slot.start_time.strftime('%H:%M') }}</strong> ({{ selected_slot.room }})
+          {% else %}
+            <span class="text-muted">Не выбрано (можно выбрать позже)</span>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+    {% if app_obj.program.requires_medical_cert %}
+      {{ alert_box('warning', 'Для хореографии требуется медицинская справка', 'Загрузите скан справки от педиатра сейчас или принесите оригинал в день вступительного просмотра.') }}
+    {% endif %}
+
+    {# Форма загрузки документа (PDF/JPG/PNG до 5 МБ, проверка по magic bytes) #}
+    <h3 style="margin-bottom:var(--space-2);">Загрузка сканов документов</h3>
+    <p class="text-xs text-muted">Допустимы файлы PDF, JPG или PNG размером до 5 МБ. Содержимое проверяется на сервере по сигнатуре файла.</p>
+
+    {% if app_obj.documents %}
+      <ul style="list-style:none; margin:0 0 var(--space-4); padding:0; display:grid; gap:0.4rem;">
+        {% for doc in app_obj.documents %}
+          <li style="display:flex; justify-content:space-between; align-items:center; padding:0.5rem 0.75rem; background:var(--bg-page); border:1px solid var(--border-subtle); border-radius:var(--radius-control); font-size:var(--text-sm);">
+            <span>{{ icon('file-text', 'sm') }} <strong>{{ doc.type_label }}</strong> — {{ doc.original_filename }} <span class="mono text-xs text-muted">({{ (doc.file_size / 1024) | round(1) }} КБ)</span></span>
+            <a class="btn btn--ghost btn--sm" href="/cabinet/documents/{{ doc.id }}">Скачать</a>
+          </li>
+        {% endfor %}
+      </ul>
+    {% endif %}
+
+    <form method="post" action="/cabinet/applications/{{ app_obj.id }}/documents" enctype="multipart/form-data" style="display:flex; flex-wrap:wrap; gap:var(--space-3); align-items:flex-end; padding:var(--space-4); background:var(--bg-page); border:1px solid var(--border-subtle); border-radius:var(--radius-control); margin-bottom:var(--space-6);">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <input type="hidden" name="return_to" value="wizard">
+      <input type="hidden" name="slot_id" value="{{ selected_slot.id if selected_slot else '' }}">
+
+      <div class="field" style="flex:1 1 13rem;">
+        <label class="field__label" for="doc-type">Тип документа</label>
+        <select class="select" id="doc-type" name="doc_type">
+          {% for key, lbl in doc_types.items() %}
+            <option value="{{ key }}">{{ lbl }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="field" style="flex:1.4 1 16rem;">
+        <label class="field__label" for="field-file">Файл (PDF, JPG, PNG, до 5 МБ)</label>
+        <input class="input {{ 'is-invalid' if errors.get('file') else '' }}" id="field-file" name="file" type="file" accept=".pdf,.jpg,.jpeg,.png" required>
+      </div>
+
+      <button type="submit" class="btn btn--secondary btn--sm">{{ icon('upload', 'sm') }} Загрузить файл</button>
+    </form>
+
+    {# Финальная отправка заявки #}
+    <form method="post" action="/cabinet/applications/{{ app_obj.id }}/wizard/submit" class="form-stack" data-guard-submit="1" novalidate>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      {% if selected_slot %}
+        <input type="hidden" name="slot_id" value="{{ selected_slot.id }}">
+      {% endif %}
+
+      <div class="field">
+        <label class="checkbox-field" for="field-consent_pdn">
+          <input type="checkbox" id="field-consent_pdn" name="consent_pdn" value="1" required data-error="err-consent_pdn">
+          <span>
+            Подтверждаю ознакомление с Уставом, лицензией и Правилами приёма ГУ ДО «ДШИ № 1» г. Балашова и даю согласие на обработку персональных данных несовершеннолетнего (152-ФЗ, версия 1.0) <span class="field__req">*</span>
+          </span>
+        </label>
+        <div id="err-consent_pdn" class="field__error {{ 'is-visible' if errors.get('consent_pdn') else '' }}">
+          {{ errors.get('consent_pdn', 'Необходимо подтвердить согласие на обработку ПДн.') }}
+        </div>
+      </div>
+
+      <div style="display:flex; flex-wrap:wrap; gap:var(--space-3);">
+        <button type="submit" class="btn btn--primary" data-busy-text="Отправляем заявку…">Подтвердить и отправить заявку</button>
+        <a class="btn btn--ghost" href="/cabinet/applications/{{ app_obj.id }}/wizard/slot">{{ icon('arrow-left', 'sm') }} Вернуться к слотам</a>
+      </div>
+    </form>
+  </div>
+{% endblock %}

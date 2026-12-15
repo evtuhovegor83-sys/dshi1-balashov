@@ -1,0 +1,152 @@
+{% extends "base.html" %}
+{% from "macros/icons.html" import icon %}
+{% from "macros/ui.html" import stave_divider %}
+
+{% block title %}Сведения об образовательной организации — {{ site.school_short_name }}{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="/static/css/public.css">{% endblock %}
+
+{% block content %}
+<section class="section">
+  <div class="container">
+    <nav aria-label="Хлебные крошки">
+      <ol class="breadcrumbs">
+        <li><a href="/">Главная</a></li>
+        <li aria-hidden="true">{{ icon('chevron-right', 'sm') }}</li>
+        <li aria-current="page">Сведения об образовательной организации</li>
+      </ol>
+    </nav>
+
+    <h1>Сведения об образовательной организации</h1>
+    <p class="lead">Обязательный открытый раздел в соответствии со статьёй 29 Федерального закона от 29.12.2012 № 273-ФЗ «Об образовании в Российской Федерации».</p>
+
+    <nav class="anchor-tabs" aria-label="Подразделы сведений">
+      <a href="#osnovnye">Основные сведения</a>
+      <a href="#rukovodstvo">Структура и руководство</a>
+      <a href="#obrazovanie">Образование и численность</a>
+      <a href="#mto">Материально-техническая база и ОВЗ</a>
+      <a href="#dokumenty">Документы и 152-ФЗ</a>
+    </nav>
+
+    {# 1. Основные сведения #}
+    <section id="osnovnye" class="panel" style="margin-bottom:var(--space-5);">
+      <h2>Основные сведения</h2>
+      <div tabindex="0" role="region" aria-label="Таблица основных сведений" class="table-wrap">
+        <table class="data-table data-table--stack">
+          <tbody>
+            <tr><th scope="row" style="width:32%;">Полное наименование</th><td data-label="Значение">{{ site.school_full_name }}</td></tr>
+            <tr><th scope="row">Сокращённое наименование</th><td data-label="Значение">{{ site.school_short_name }}</td></tr>
+            <tr><th scope="row">Дата создания</th><td data-label="Значение">1 августа 1953 года</td></tr>
+            <tr><th scope="row">Учредитель</th><td data-label="Значение">Субъект РФ — Саратовская область. Функции и полномочия учредителя осуществляет Министерство культуры Саратовской области (410042, г. Саратов, ул. Московская, д. 72; тел. 8 (8452) 26-40-13; mincult@saratov.gov.ru).</td></tr>
+            <tr><th scope="row">Место нахождения</th><td data-label="Значение">{{ site.address }}</td></tr>
+            <tr><th scope="row">Режим и график работы</th><td data-label="Значение">{{ site.schedule }}</td></tr>
+            <tr><th scope="row">Контактные телефоны</th><td data-label="Значение">Учебная часть: {{ site.phone_main }}; директор / факс: {{ site.phone_director }}</td></tr>
+            <tr><th scope="row">Электронная почта и сайт</th><td data-label="Значение">{{ site.email }} · dshi1-balashov.srt.muzkult.ru</td></tr>
+            <tr><th scope="row">Реквизиты</th><td data-label="Значение" class="mono">ИНН {{ site.inn }} · КПП {{ site.kpp }} · ОГРН {{ site.ogrn }}</td></tr>
+            <tr><th scope="row">Государственная аккредитация</th><td data-label="Значение">Не проводится (ст. 92 Федерального закона от 29.12.2012 № 273-ФЗ). Выписка из реестра лицензий размещена на официальном портале школы.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    {# 2. Руководство и структура #}
+    <section id="rukovodstvo" class="panel" style="margin-bottom:var(--space-5);">
+      <h2>Структура и органы управления</h2>
+      <div tabindex="0" role="region" aria-label="Администрация школы" class="table-wrap" style="margin-bottom:var(--space-4);">
+        <table class="data-table data-table--stack">
+          <thead>
+            <tr><th>ФИО</th><th>Должность</th><th>Телефон</th><th>E-mail</th></tr>
+          </thead>
+          <tbody>
+            <tr><td data-label="ФИО"><strong>Землянухина Инна Валерьевна</strong></td><td data-label="Должность">Директор</td><td data-label="Телефон" class="mono">8 (84545) 4-38-02</td><td data-label="E-mail">{{ site.email }}</td></tr>
+            <tr><td data-label="ФИО"><strong>Черникова Ирина Евгеньевна</strong></td><td data-label="Должность">Заместитель директора по УВР</td><td data-label="Телефон" class="mono">8 (84545) 4-14-89</td><td data-label="E-mail">{{ site.email }}</td></tr>
+            <tr><td data-label="ФИО"><strong>Мустафина Наталия Геннадьевна</strong></td><td data-label="Должность">Заместитель директора по ВР</td><td data-label="Телефон" class="mono">8 (84545) 4-14-89</td><td data-label="E-mail">{{ site.email }}</td></tr>
+            <tr><td data-label="ФИО"><strong>Привалов Дмитрий Валерьевич</strong></td><td data-label="Должность">Заместитель директора по ХЧ</td><td data-label="Телефон" class="mono">8 (84545) 4-14-89</td><td data-label="E-mail">{{ site.email }}</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <h3>Заведующие отделениями</h3>
+      <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(240px, 1fr)); gap:var(--space-2); font-size:var(--text-sm);">
+        {% for d in departments %}
+          <div style="padding:0.5rem 0.75rem; background:var(--bg-page); border-radius:var(--radius-control); border:1px solid var(--border-subtle);">
+            <div class="text-xs text-muted">{{ d.name }}</div>
+            <strong>{{ d.head_name }}</strong>
+          </div>
+        {% endfor %}
+      </div>
+    </section>
+
+    {# 3. Образование #}
+    <section id="obrazovanie" class="panel" style="margin-bottom:var(--space-5);">
+      <h2>Образование и численность обучающихся</h2>
+      <p class="text-sm text-muted">Язык образования — русский. Форма обучения — очная. По данным 2025–2026 учебного года обучается <strong>677 человек</strong>: 624 за счёт областного бюджета и 53 по договорам об оказании платных образовательных услуг.</p>
+      <div tabindex="0" role="region" aria-label="Реализуемые программы" class="table-wrap">
+        <table class="data-table data-table--stack">
+          <thead>
+            <tr><th>Отделение</th><th>Программа</th><th>Вид</th><th>Срок</th><th>Основа</th></tr>
+          </thead>
+          <tbody>
+            {% for p in programs %}
+              <tr>
+                <td data-label="Отделение">{{ p.department.short_name }}</td>
+                <td data-label="Программа"><strong>{{ p.name }}</strong></td>
+                <td data-label="Вид">{{ p.type_label }}</td>
+                <td data-label="Срок" class="mono">{{ p.duration_years }} л.</td>
+                <td data-label="Основа">{{ p.funding_label }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    {# 4. МТО и Доступная среда #}
+    <section id="mto" class="panel" style="margin-bottom:var(--space-5);">
+      <h2>Материально-техническое обеспечение и доступная среда</h2>
+      <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(260px, 1fr)); gap:var(--space-4); font-size:var(--text-sm);">
+        <div>
+          <h4>Здание и помещения</h4>
+          <p class="text-muted">Здание в оперативном управлении (ул. Пушкина, д. 88), общая площадь 1 805,8 м², учебная 1 300 м², капремонт выполнен в 2022 году. 32 учебных класса, концертный зал на 174 места, хореографический класс.</p>
+        </div>
+        <div>
+          <h4>Библиотека и ИТ</h4>
+          <p class="text-muted">Нотно-книжный фонд 24 700 экземпляров, 15 542 методических пособия, 14 периодических изданий, интерактивная доска в классе теории и 9 компьютеров с выходом в сеть.</p>
+        </div>
+        <div>
+          <h4>Доступная среда (ОВЗ)</h4>
+          <p class="text-muted">Со стороны ул. Пушкина оборудован пандус с поручнями и установлена кнопка вызова сотрудника. Питание и спортивные объекты на территории не предусмотрены.</p>
+        </div>
+      </div>
+    </section>
+
+    {# 5. Документы и 152-ФЗ #}
+    <section id="dokumenty" class="panel">
+      <h2>Локальные нормативные акты и обработка персональных данных</h2>
+      <ul class="doc-checklist">
+        <li>
+          <span class="doc-checklist__icon">{{ icon('file-text') }}</span>
+          <div><strong>Устав ГУ ДО «ДШИ № 1» г. Балашова и Программа развития на 2026–2030 годы</strong></div>
+        </li>
+        <li>
+          <span class="doc-checklist__icon">{{ icon('file-text') }}</span>
+          <div><strong>Правила приёма обучающихся на ДПОП и ДОП (ред. 2026 г., приказ Минкультуры РФ № 468)</strong></div>
+        </li>
+        <li>
+          <span class="doc-checklist__icon">{{ icon('file-text') }}</span>
+          <div><strong>Требования и критерии оценки индивидуального отбора поступающих</strong></div>
+        </li>
+        <li>
+          <span class="doc-checklist__icon">{{ icon('file-text') }}</span>
+          <div><strong>Государственное задание на 2026 год и Отчёт о самообследовании за 2025 год</strong></div>
+        </li>
+        <li>
+          <span class="doc-checklist__icon">{{ icon('shield') }}</span>
+          <div>
+            <strong>Политика в отношении обработки персональных данных (152-ФЗ)</strong>
+            <div class="text-xs text-muted">Все персональные данные поступающих обрабатываются исключительно с письменного или электронного согласия законного представителя и доступны только уполномоченным сотрудникам приёмной комиссии.</div>
+          </div>
+        </li>
+      </ul>
+    </section>
+  </div>
+</section>
+{% endblock %}

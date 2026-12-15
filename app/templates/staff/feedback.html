@@ -1,0 +1,91 @@
+{% extends "staff/base_staff.html" %}
+{% from "macros/icons.html" import icon %}
+{% from "macros/ui.html" import status_badge, alert_box, empty_state %}
+
+{% block title %}Обращения — Приёмная комиссия{% endblock %}
+{% block workspace_title %}Обращения с формы контактов{% endblock %}
+{% block workspace_subtitle %}
+  <p class="text-sm text-muted" style="margin:0.25rem 0 0;">
+    Вопросы родителей и посетителей сайта. Ответ при наличии e-mail сохраняется в журнал исходящей почты.
+  </p>
+{% endblock %}
+
+{% block workspace_body %}
+  {% if msg %}{{ alert_box('success', msg) }}{% endif %}
+  {% if err %}{{ alert_box('error', 'Ошибка сохранения', err) }}{% endif %}
+
+  <form method="get" action="/staff/feedback" class="filter-bar" aria-label="Фильтр обращений">
+    <div class="field" style="flex:1 1 13rem;">
+      <label class="field__label" for="fb-status">Статус обращения</label>
+      <select class="select" id="fb-status" name="status">
+        <option value="">Все обращения</option>
+        {% for k, lbl in feedback_status_labels.items() %}
+          <option value="{{ k }}" {% if status_filter == k %}selected{% endif %}>{{ lbl }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div style="display:flex; gap:0.5rem;">
+      <button type="submit" class="btn btn--primary btn--sm">{{ icon('search', 'sm') }} Показать</button>
+      {% if status_filter %}
+        <a class="btn btn--ghost btn--sm" href="/staff/feedback">Сбросить</a>
+      {% endif %}
+    </div>
+  </form>
+
+  {% if feedback_items %}
+    <div class="form-stack">
+      {% for fb in feedback_items %}
+        <article class="panel">
+          <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:flex-start; gap:var(--space-2); margin-bottom:var(--space-3);">
+            <div>
+              <div style="display:flex; flex-wrap:wrap; align-items:center; gap:var(--space-2);">
+                <span class="mono text-xs text-muted">#{{ fb.id }}</span>
+                <strong style="font-size:var(--text-md);">{{ fb.subject }}</strong>
+                {{ status_badge(fb.status, feedback_status_labels.get(fb.status, fb.status)) }}
+              </div>
+              <div class="text-xs text-muted" style="margin-top:0.2rem;">
+                Отправитель: <strong>{{ fb.sender_name }}</strong> ·
+                <span class="mono">{{ fb.phone | phone_fmt }}</span>
+                {% if fb.email %} · {{ fb.email }}{% endif %} ·
+                {{ fb.created_at | ru_datetime }}
+              </div>
+            </div>
+            {% if fb.handled_by %}
+              <div class="text-xs text-muted">Ответственный: {{ fb.handled_by.full_name }}</div>
+            {% endif %}
+          </div>
+
+          <p style="margin:0 0 var(--space-4); padding:0.75rem 1rem; background:var(--bg-page); border-radius:var(--radius-control); font-size:var(--text-sm);">
+            {{ fb.message }}
+          </p>
+
+          <form method="post" action="/staff/feedback/{{ fb.id }}/update" class="form-stack">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <div style="display:grid; grid-template-columns:13rem minmax(0, 1fr); gap:var(--space-3); align-items:start;" class="fb-reply-grid">
+              <div class="field">
+                <label class="field__label" for="fb-st-{{ fb.id }}">Статус</label>
+                <select class="select" id="fb-st-{{ fb.id }}" name="status">
+                  {% for k, lbl in feedback_status_labels.items() %}
+                    <option value="{{ k }}" {% if fb.status == k %}selected{% endif %}>{{ lbl }}</option>
+                  {% endfor %}
+                </select>
+              </div>
+              <div class="field">
+                <label class="field__label" for="fb-rep-{{ fb.id }}">Ответ / резолюция секретаря (обязателен для «Решено»)</label>
+                <textarea class="textarea" id="fb-rep-{{ fb.id }}" name="staff_reply" rows="2" placeholder="Введите ответ заявителю или заметку о звонке…">{{ fb.staff_reply or '' }}</textarea>
+              </div>
+            </div>
+            <div>
+              <button type="submit" class="btn btn--secondary btn--sm">Сохранить статус и ответ</button>
+            </div>
+          </form>
+        </article>
+      {% endfor %}
+    </div>
+    <style>@media (max-width: 700px) { .fb-reply-grid { grid-template-columns: 1fr !important; } }</style>
+  {% else %}
+    <div class="panel">
+      {{ empty_state('mail', 'Обращений нет', 'По выбранному фильтру обращений пока не поступало.', '/staff/feedback', 'Показать все') }}
+    </div>
+  {% endif %}
+{% endblock %}

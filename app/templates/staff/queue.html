@@ -1,0 +1,184 @@
+{% extends "staff/base_staff.html" %}
+{% from "macros/icons.html" import icon %}
+{% from "macros/ui.html" import status_badge, alert_box, empty_state %}
+
+{% block title %}Очередь заявок — Приёмная комиссия {{ site.school_short_name }}{% endblock %}
+{% block workspace_title %}Очередь заявок{% endblock %}
+{% block workspace_subtitle %}
+  <p class="text-sm text-muted" style="margin:0.25rem 0 0;">
+    Приёмная комиссия · всего активных и завершённых заявок: <span class="mono">{{ kpi.total }}</span>
+  </p>
+{% endblock %}
+{% block workspace_actions %}
+  {% set csv_qs = 'status=' ~ (filters.status or '') ~ '&department_id=' ~ (filters.department_id or '') ~ '&intake_id=' ~ (filters.intake_id or '') ~ '&q=' ~ (filters.q | urlencode) %}
+  <a class="btn btn--secondary btn--sm" href="/staff/export.csv?{{ csv_qs }}">
+    {{ icon('download', 'sm') }} Экспорт CSV
+  </a>
+{% endblock %}
+
+{% block workspace_body %}
+  {% if msg %}{{ alert_box('success', msg) }}{% endif %}
+  {% if err %}{{ alert_box('error', 'Не удалось выполнить действие', err) }}{% endif %}
+
+  <div class="kpi-strip">
+    <div class="kpi-card">
+      <div class="kpi-card__label">Новые (поданы)</div>
+      <div class="kpi-card__value">{{ kpi.submitted }}</div>
+      <div class="kpi-card__sub">Ожидают взятия в работу</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-card__label">На проверке / документы</div>
+      <div class="kpi-card__value">{{ kpi.review_docs }}</div>
+      <div class="kpi-card__sub">Проверка комплекта сканов</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-card__label">Прослушивание назначено</div>
+      <div class="kpi-card__value">{{ kpi.scheduled }}</div>
+      <div class="kpi-card__sub">Ждут вступительного испытания</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-card__label">Зачислены в школу</div>
+      <div class="kpi-card__value">{{ kpi.enrolled }}</div>
+      <div class="kpi-card__sub">Распределены по группам</div>
+    </div>
+  </div>
+
+  {# Фильтры и поиск #}
+  <form method="get" action="/staff" class="filter-bar" aria-label="Фильтр очереди заявок">
+    <div class="field" style="flex:1 1 11rem;">
+      <label class="field__label" for="f-status">Статус</label>
+      <select class="select" id="f-status" name="status">
+        <option value="">Все (кроме черновиков)</option>
+        {% for st_key, st_label in status_labels.items() %}
+          <option value="{{ st_key }}" {% if filters.status == st_key %}selected{% endif %}>{{ st_label }}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div class="field" style="flex:1.2 1 13rem;">
+      <label class="field__label" for="f-dept">Отделение</label>
+      <select class="select" id="f-dept" name="department_id">
+        <option value="">Все отделения</option>
+        {% for d in departments %}
+          <option value="{{ d.id }}" {% if filters.department_id == d.id %}selected{% endif %}>{{ d.short_name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div class="field" style="flex:0.9 1 10rem;">
+      <label class="field__label" for="f-intake">Набор</label>
+      <select class="select" id="f-intake" name="intake_id">
+        <option value="">Все наборы</option>
+        {% for it in intakes %}
+          <option value="{{ it.id }}" {% if filters.intake_id == it.id %}selected{% endif %}>{{ it.academic_year }}{% if it.is_open %} (открыт){% endif %}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div class="field" style="flex:1.4 1 14rem;">
+      <label class="field__label" for="f-q">Поиск</label>
+      <input class="input" id="f-q" name="q" type="search" value="{{ filters.q }}" placeholder="Номер ДШИ-, ФИО ребёнка или родителя">
+    </div>
+
+    <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+      <button type="submit" class="btn btn--primary btn--sm">{{ icon('search', 'sm') }} Показать</button>
+      {% if filters.status or filters.department_id or filters.intake_id or filters.q %}
+        <a class="btn btn--ghost btn--sm" href="/staff">Сбросить</a>
+      {% endif %}
+    </div>
+  </form>
+
+  <div class="panel">
+    {% if applications %}
+      <form method="post" action="/staff/bulk-action" data-guard-submit>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+        <div class="bulk-bar">
+          <div style="display:flex; flex-wrap:wrap; align-items:center; gap:var(--space-2); min-width:0; max-width:100%;">
+            <label for="bulk-action-select" class="text-sm" style="font-weight:600;">Массовое действие:</label>
+            <select class="select" id="bulk-action-select" name="bulk_action" style="width:min(100%, 21rem); max-width:100%; min-height:2.2rem; padding:0.25rem 0.65rem;">
+              <option value="take_review">Взять выбранные «Поданные» на проверку</option>
+            </select>
+            <button type="submit" class="btn btn--secondary btn--sm" data-busy-text="Обрабатываем…">Применить</button>
+          </div>
+          <span class="text-xs text-muted">Найдено заявок: <strong class="mono">{{ applications | length }}</strong></span>
+        </div>
+
+        <div class="table-wrap">
+          <table class="data-table data-table--stack">
+            <thead>
+              <tr>
+                <th style="width:2.5rem;">
+                  <input type="checkbox" aria-label="Выбрать все заявки" data-select-all="input[name='app_ids']">
+                </th>
+                <th>Номер</th>
+                <th>Поступающий</th>
+                <th>Отделение и программа</th>
+                <th>Статус</th>
+                <th>Прослушивание / группа</th>
+                <th class="col-num">Действие</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for a in applications %}
+                <tr>
+                  <td data-label="Выбор">
+                    <input
+                      type="checkbox"
+                      name="app_ids"
+                      value="{{ a.id }}"
+                      aria-label="Выбрать заявку {{ a.number }}"
+                    >
+                  </td>
+                  <td data-label="Номер">
+                    <a href="/staff/applications/{{ a.id }}" class="mono" style="font-weight:600; text-decoration:none; color:var(--color-primary); white-space:nowrap;">
+                      {{ a.number }}
+                    </a>
+                    <div class="text-xs text-muted">{{ (a.submitted_at or a.created_at) | ru_short_date }}</div>
+                  </td>
+                  <td data-label="Поступающий">
+                    <div style="font-weight:600;">{{ a.child.full_name }}</div>
+                    <div class="text-xs text-muted">
+                      р. <span class="mono">{{ a.child.birth_date | ru_short_date }}</span> · {{ a.parent.full_name }}
+                    </div>
+                  </td>
+                  <td data-label="Программа">
+                    <div>{{ a.program.name }}</div>
+                    <div class="text-xs text-muted">{{ a.program.department.short_name }}{% if a.instrument_choice %} · {{ a.instrument_choice }}{% endif %}</div>
+                  </td>
+                  <td data-label="Статус">
+                    {{ status_badge(a.status, a.status_label) }}
+                  </td>
+                  <td data-label="Детали">
+                    {% set ab = a.active_booking %}
+                    {% if a.status == 'enrolled' and a.enrollment %}
+                      <span class="text-xs"><strong>{{ a.enrollment.group.name }}</strong></span>
+                    {% elif ab and ab.slot %}
+                      <span class="mono text-xs">{{ ab.slot.slot_date | ru_short_date }} {{ ab.slot.start_time.strftime('%H:%M') }}</span>
+                      <div class="text-xs text-muted">{{ ab.slot.room }}</div>
+                    {% elif a.audition_score is not none %}
+                      <span class="mono text-xs">Оценка: <strong>{{ a.audition_score }} б.</strong></span>
+                    {% else %}
+                      <span class="text-xs text-muted">—</span>
+                    {% endif %}
+                  </td>
+                  <td data-label="Действие" class="col-num">
+                    <a class="btn btn--ghost btn--sm" href="/staff/applications/{{ a.id }}">Открыть</a>
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </form>
+    {% else %}
+      {{ empty_state(
+        'file-text',
+        'Заявки не найдены',
+        'По заданным параметрам фильтрации заявок нет. Попробуйте сбросить фильтры или изменить поисковый запрос.',
+        '/staff',
+        'Показать все заявки'
+      ) }}
+    {% endif %}
+  </div>
+{% endblock %}

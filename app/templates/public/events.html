@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% from "macros/icons.html" import icon %}
+{% from "macros/ui.html" import empty_state %}
+
+{% block title %}Афиша мероприятий — {{ site.school_short_name }}{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="/static/css/public.css">{% endblock %}
+
+{% block content %}
+<section class="section">
+  <div class="container container--narrow">
+    <nav aria-label="Хлебные крошки">
+      <ol class="breadcrumbs">
+        <li><a href="/">Главная</a></li>
+        <li aria-hidden="true">{{ icon('chevron-right', 'sm') }}</li>
+        <li aria-current="page">Афиша</li>
+      </ol>
+    </nav>
+
+    <div class="section-head">
+      <div>
+        <h1>Афиша концертов и мастер-классов</h1>
+        <p class="lead" style="margin:0;">Творческие вечера, отчётные концерты отделений и просветительские программы по Пушкинской карте.</p>
+      </div>
+      <div style="display:flex; flex-wrap:wrap; gap:0.4rem;" role="group" aria-label="Фильтр афиши">
+        <a class="btn btn--sm {{ 'btn--primary' if filter_type == 'all' else 'btn--ghost' }}" href="/events">Все события</a>
+        <a class="btn btn--sm {{ 'btn--primary' if filter_type == 'free' else 'btn--ghost' }}" href="/events?filter_type=free">Вход свободный</a>
+        <a class="btn btn--sm {{ 'btn--primary' if filter_type == 'pushkin' else 'btn--ghost' }}" href="/events?filter_type=pushkin">Пушкинская карта</a>
+      </div>
+    </div>
+
+    {% if events %}
+      <div class="playbill-list">
+        {% for ev in events %}
+          <article class="playbill-item">
+            <div class="playbill-date">
+              <div class="playbill-date__day">{{ ev.event_date.day }}</div>
+              <div class="playbill-date__month">{{ (ev.event_date | ru_date).split(' ')[1] }} {{ ev.event_date.year }}</div>
+              <div class="playbill-date__time">{{ ev.event_date.strftime('%H:%M') }}</div>
+            </div>
+            <div>
+              <div style="display:flex; flex-wrap:wrap; gap:0.4rem; margin-bottom:0.35rem;">
+                {% if ev.is_free %}<span class="badge badge--success">Вход свободный</span>{% endif %}
+                {% if ev.pushkin_card %}<span class="badge badge--info">Пушкинская карта</span>{% endif %}
+                {% if ev.department %}<span class="badge badge--neutral">{{ ev.department.name }}</span>{% endif %}
+              </div>
+              <h2 style="font-size:var(--text-xl); margin-bottom:0.35rem;">{{ ev.title }}</h2>
+              <p class="text-sm" style="margin-bottom:0.4rem;">{{ ev.description }}</p>
+              <div class="text-xs text-muted">{{ icon('map-pin', 'sm') }} {{ ev.location }}</div>
+            </div>
+            {% if ev.image_path %}
+              <img class="playbill-poster" src="{{ ev.image_path }}" alt="Афиша: {{ ev.title }}" loading="lazy" width="88" height="112">
+            {% endif %}
+          </article>
+        {% endfor %}
+      </div>
+    {% else %}
+      {{ empty_state('calendar', 'Событий по фильтру нет', 'Сбросьте фильтр, чтобы увидеть все мероприятия сезона.', '/events', 'Показать всю афишу') }}
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,20 @@
+{% extends "base_workspace.html" %}
+{% from "macros/icons.html" import icon %}
+{% from "macros/ui.html" import alert_box %}
+
+{% block title %}{{ workspace_title }} — {{ site.school_short_name }}{% endblock %}
+{% block workspace_title %}{{ workspace_title }}{% endblock %}
+
+{% block workspace_nav %}
+  {% for href, label, ic in nav_items %}
+    <li>
+      <a href="{{ href }}" {% if current_path == href %}aria-current="page"{% endif %}>
+        <span class="workspace-nav__label">{{ icon(ic, 'sm') }} {{ label }}</span>
+      </a>
+    </li>
+  {% endfor %}
+{% endblock %}
+
+{% block workspace_body %}
+  {{ alert_box('success', 'Ролевой доступ подтверждён', workspace_desc) }}
+{% endblock %}

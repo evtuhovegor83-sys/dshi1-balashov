@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% from "macros/ui.html" import alert_box, error_summary %}
+
+{% block title %}Новый пароль — {{ site.school_short_name }}{% endblock %}
+
+{% block content %}
+<section class="section">
+  <div class="container container--prose">
+    <h1>Установка нового пароля</h1>
+
+    {% if invalid_token %}
+      {{ alert_box('error', 'Ссылка недействительна или устарела', 'Запросите новую ссылку на восстановление пароля.') }}
+      <a class="btn btn--primary" href="/auth/forgot">Запросить новую ссылку</a>
+    {% else %}
+      {{ error_summary(errors) }}
+      <div class="panel">
+        <form method="post" action="/auth/reset/{{ token }}" class="form-stack" data-guard-submit="1" novalidate>
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <div class="field">
+            <label class="field__label" for="field-password">Новый пароль <span class="field__req">*</span></label>
+            <span class="field__hint" id="hint-password">От 8 символов, хотя бы одна буква и цифра</span>
+            <input
+              class="input {{ 'is-invalid' if errors.get('password') else '' }}"
+              id="field-password"
+              name="password"
+              type="password"
+              required
+              minlength="8"
+              autocomplete="new-password"
+              data-password-meter="reset-pwd-meter"
+              aria-describedby="hint-password"
+              data-error="err-password"
+            >
+            <div id="reset-pwd-meter" class="pwd-meter" data-level="0">
+              <div class="pwd-meter__bars"><div class="pwd-meter__seg"></div><div class="pwd-meter__seg"></div><div class="pwd-meter__seg"></div></div>
+              <div class="pwd-meter__text">Минимум 8 символов, буква и цифра</div>
+            </div>
+            <div id="err-password" class="field__error {{ 'is-visible' if errors.get('password') else '' }}">
+              {{ errors.get('password', 'Пароль не соответствует требованиям.') }}
+            </div>
+          </div>
+
+          <div class="field">
+            <label class="field__label" for="field-password_confirm">Повторите пароль <span class="field__req">*</span></label>
+            <input
+              class="input {{ 'is-invalid' if errors.get('password_confirm') else '' }}"
+              id="field-password_confirm"
+              name="password_confirm"
+              type="password"
+              required
+              minlength="8"
+              autocomplete="new-password"
+              data-error="err-password_confirm"
+            >
+            <div id="err-password_confirm" class="field__error {{ 'is-visible' if errors.get('password_confirm') else '' }}">
+              {{ errors.get('password_confirm', 'Пароли не совпадают.') }}
+            </div>
+          </div>
+
+          <button type="submit" class="btn btn--primary" data-busy-text="Сохраняем…">Сохранить новый пароль</button>
+        </form>
+      </div>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

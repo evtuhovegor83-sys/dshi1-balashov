@@ -1,0 +1,31 @@
+{% extends "base_workspace.html" %}
+{% from "macros/icons.html" import icon %}
+
+{% block workspace_nav %}
+  {% set admin_links = [
+    ('/admin', 'Дашборд', 'bar-chart', 0),
+    ('/admin/users', 'Пользователи', 'users', 0),
+    ('/admin/content', 'Новости и афиша', 'file-text', 0),
+    ('/admin/departments', 'Программы и педагоги', 'music', 0),
+    ('/admin/intakes', 'Наборы приёма', 'calendar', 0),
+    ('/admin/audit', 'Журнал действий', 'shield', 0),
+    ('/admin/emails', 'Журнал писем', 'mail', admin_emails_total | default(0)),
+    ('/admin/settings', 'Настройки сайта', 'settings', 0)
+  ] %}
+  {% for href, label, ic, cnt in admin_links %}
+    <li>
+      <a
+        href="{{ href }}"
+        {% if current_path == href or (href != '/admin' and current_path.startswith(href ~ '/')) %}aria-current="page"{% endif %}
+      >
+        <span class="workspace-nav__label">{{ icon(ic, 'sm') }} {{ label }}</span>
+        {% if cnt and cnt > 0 %}<span class="workspace-nav__count">{{ cnt }}</span>{% endif %}
+      </a>
+    </li>
+  {% endfor %}
+  <li style="margin-top:var(--space-3); padding-top:var(--space-3); border-top:1px solid rgba(251,248,241,0.16);">
+    <a href="/staff">
+      <span class="workspace-nav__label">{{ icon('file-text', 'sm') }} Очередь комиссии</span>
+    </a>
+  </li>
+{% endblock %}

@@ -1,0 +1,140 @@
+{% extends "cabinet/base_cabinet.html" %}
+{% from "macros/icons.html" import icon %}
+{% from "macros/ui.html" import alert_box, error_summary, empty_state %}
+
+{% block title %}Мои дети — Кабинет родителя — {{ site.school_short_name }}{% endblock %}
+{% block workspace_title %}Мои дети{% endblock %}
+{% block workspace_subtitle %}<p class="text-sm text-muted" style="margin:0.2rem 0 0;">Добавьте профиль поступающего один раз — далее его можно выбирать при подаче заявок.</p>{% endblock %}
+
+{% block workspace_body %}
+  {% if saved %}
+    {{ alert_box('success', 'Профиль ребёнка сохранён', 'Теперь можно перейти к выбору образовательной программы.') }}
+  {% endif %}
+
+  {% if children %}
+    <div tabindex="0" role="region" aria-label="Список детей" class="table-wrap" style="margin-bottom:var(--space-6);">
+      <table class="data-table data-table--stack">
+        <thead>
+          <tr>
+            <th>ФИО ребёнка</th>
+            <th>Дата рождения</th>
+            <th>Свидетельство</th>
+            <th>СНИЛС</th>
+            <th>Льгота</th>
+            <th>Действия</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for ch in children %}
+            <tr>
+              <td data-label="ФИО ребёнка"><strong>{{ ch.full_name }}</strong></td>
+              <td data-label="Дата рождения" class="mono">{{ ch.birth_date | ru_short_date }}</td>
+              <td data-label="Свидетельство" class="mono">{{ ch.birth_cert_series }} № {{ ch.birth_cert_number }}</td>
+              <td data-label="СНИЛС" class="mono">{{ ch.snils or '—' }}</td>
+              <td data-label="Льгота" class="text-xs">{{ ch.benefit_label }}</td>
+              <td data-label="Действия" style="display:flex; gap:0.4rem; flex-wrap:wrap;">
+                <a class="btn btn--primary btn--sm" href="/cabinet/apply?step=2&child_id={{ ch.id }}">Подать заявку</a>
+                <a class="btn btn--ghost btn--sm" href="/cabinet/children/{{ ch.id }}/edit">Изменить</a>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div style="margin-bottom:var(--space-6);">
+      {{ empty_state('users', 'Профили детей ещё не добавлены', 'Заполните форму ниже, чтобы добавить первого поступающего.') }}
+    </div>
+  {% endif %}
+
+  <div class="panel">
+    <h2 style="font-size:var(--text-xl);">Добавить профиль ребёнка</h2>
+    {{ error_summary(errors) }}
+
+    <form method="post" action="/cabinet/children" class="form-stack" data-guard-submit="1" novalidate>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+      <div class="form-row">
+        <div class="field">
+          <label class="field__label" for="field-last_name">Фамилия <span class="field__req">*</span></label>
+          <span class="field__hint" id="hint-last_name">Только кириллица, 2–40 символов</span>
+          <input class="input {{ 'is-invalid' if errors.get('last_name') else '' }}" id="field-last_name" name="last_name" type="text" required data-validate="fio" value="{{ form_data.get('last_name', '') }}" aria-describedby="hint-last_name" data-error="err-last_name" placeholder="Иванова">
+          <div id="err-last_name" class="field__error {{ 'is-visible' if errors.get('last_name') else '' }}">{{ errors.get('last_name', 'Укажите фамилию.') }}</div>
+        </div>
+
+        <div class="field">
+          <label class="field__label" for="field-first_name">Имя <span class="field__req">*</span></label>
+          <span class="field__hint" id="hint-first_name">Только кириллица, 2–40 символов</span>
+          <input class="input {{ 'is-invalid' if errors.get('first_name') else '' }}" id="field-first_name" name="first_name" type="text" required data-validate="fio" value="{{ form_data.get('first_name', '') }}" aria-describedby="hint-first_name" data-error="err-first_name" placeholder="Софья">
+          <div id="err-first_name" class="field__error {{ 'is-visible' if errors.get('first_name') else '' }}">{{ errors.get('first_name', 'Укажите имя.') }}</div>
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="field">
+          <label class="field__label" for="field-patronymic">Отчество (при наличии)</label>
+          <span class="field__hint" id="hint-patronymic">Необязательно, кириллица</span>
+          <input class="input {{ 'is-invalid' if errors.get('patronymic') else '' }}" id="field-patronymic" name="patronymic" type="text" data-validate="fio" value="{{ form_data.get('patronymic', '') }}" aria-describedby="hint-patronymic" data-error="err-patronymic" placeholder="Алексеевна">
+          <div id="err-patronymic" class="field__error {{ 'is-visible' if errors.get('patronymic') else '' }}">{{ errors.get('patronymic', 'Проверьте отчество.') }}</div>
+        </div>
+
+        <div class="field">
+          <label class="field__label" for="field-birth_date">Дата рождения <span class="field__req">*</span></label>
+          <span class="field__hint" id="hint-birth_date">Возраст сверяется на 1 сентября по требованиям ФГТ</span>
+          <input class="input {{ 'is-invalid' if errors.get('birth_date') else '' }}" id="field-birth_date" name="birth_date" type="date" required value="{{ form_data.get('birth_date', '') }}" aria-describedby="hint-birth_date" data-error="err-birth_date">
+          <div id="err-birth_date" class="field__error {{ 'is-visible' if errors.get('birth_date') else '' }}">{{ errors.get('birth_date', 'Укажите корректную дату рождения.') }}</div>
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="field">
+          <label class="field__label" for="field-birth_cert_series">Серия свидетельства о рождении <span class="field__req">*</span></label>
+          <span class="field__hint" id="hint-birth_cert_series">Римские цифры и 2 русские буквы, например IV-СД</span>
+          <input class="input mono {{ 'is-invalid' if errors.get('birth_cert_series') else '' }}" id="field-birth_cert_series" name="birth_cert_series" type="text" required data-mask="birth-cert-series" value="{{ form_data.get('birth_cert_series', '') }}" aria-describedby="hint-birth_cert_series" data-error="err-birth_cert_series" placeholder="IV-СД">
+          <div id="err-birth_cert_series" class="field__error {{ 'is-visible' if errors.get('birth_cert_series') else '' }}">{{ errors.get('birth_cert_series', 'Формат серии: IV-СД.') }}</div>
+        </div>
+
+        <div class="field">
+          <label class="field__label" for="field-birth_cert_number">Номер свидетельства (6 цифр) <span class="field__req">*</span></label>
+          <span class="field__hint" id="hint-birth_cert_number">Ровно 6 цифр</span>
+          <input class="input mono {{ 'is-invalid' if errors.get('birth_cert_number') else '' }}" id="field-birth_cert_number" name="birth_cert_number" type="text" inputmode="numeric" required data-mask="birth-cert-number" value="{{ form_data.get('birth_cert_number', '') }}" aria-describedby="hint-birth_cert_number" data-error="err-birth_cert_number" placeholder="482910">
+          <div id="err-birth_cert_number" class="field__error {{ 'is-visible' if errors.get('birth_cert_number') else '' }}">{{ errors.get('birth_cert_number', 'Введите 6 цифр.') }}</div>
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="field">
+          <label class="field__label" for="field-snils">СНИЛС ребёнка (необязательно)</label>
+          <span class="field__hint" id="hint-snils">Формат XXX-XXX-XXX YY (проверяется контрольная сумма)</span>
+          <input class="input mono {{ 'is-invalid' if errors.get('snils') else '' }}" id="field-snils" name="snils" type="text" data-mask="snils" value="{{ form_data.get('snils', '') }}" aria-describedby="hint-snils" data-error="err-snils" placeholder="112-233-445 95">
+          <div id="err-snils" class="field__error {{ 'is-visible' if errors.get('snils') else '' }}">{{ errors.get('snils', 'Неверная контрольная сумма СНИЛС.') }}</div>
+        </div>
+
+        <div class="field">
+          <label class="field__label" for="field-benefit_category">Преимущественное право зачисления</label>
+          <span class="field__hint" id="hint-benefit">В соответствии с п. 2.5 Правил приёма</span>
+          <select class="select" id="field-benefit_category" name="benefit_category" aria-describedby="hint-benefit">
+            {% for key, lbl in benefit_labels.items() %}
+              <option value="{{ key }}" {% if form_data.get('benefit_category', 'none') == key %}selected{% endif %}>{{ lbl }}</option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="field">
+          <label class="field__label" for="field-school_info">Общеобразовательная школа и класс</label>
+          <input class="input" id="field-school_info" name="school_info" type="text" value="{{ form_data.get('school_info', '') }}" placeholder="МОУ СОШ № 3, 2 класс">
+        </div>
+        <div class="field">
+          <label class="field__label" for="field-address">Адрес проживания</label>
+          <input class="input" id="field-address" name="address" type="text" value="{{ form_data.get('address', '') }}" placeholder="г. Балашов, ул. …">
+        </div>
+      </div>
+
+      <div>
+        <button type="submit" class="btn btn--primary" data-busy-text="Сохраняем…">Сохранить профиль ребёнка</button>
+      </div>
+    </form>
+  </div>
+{% endblock %}

@@ -1,0 +1,218 @@
+{% extends "admin/base_admin.html" %}
+{% from "macros/icons.html" import icon %}
+{% from "macros/ui.html" import alert_box %}
+
+{% block title %}Программы и преподаватели — Панель администратора{% endblock %}
+{% block workspace_title %}Отделения, программы и преподаватели{% endblock %}
+{% block workspace_subtitle %}
+  <p class="text-sm text-muted" style="margin:0.25rem 0 0;">
+    Квоты приёма по образовательным программам (10 отделений) и картотека педагогического состава.
+  </p>
+{% endblock %}
+
+{% block workspace_body %}
+  {% if msg %}{{ alert_box('success', msg) }}{% endif %}
+  {% if err %}{{ alert_box('error', 'Ошибка сохранения', err) }}{% endif %}
+
+  {# 1. Образовательные программы #}
+  <section class="panel" style="margin-bottom:var(--space-5);">
+    <h2 style="font-size:var(--text-xl); margin-bottom:var(--space-3);">Образовательные программы ({{ programs | length }})</h2>
+
+    <details style="margin-bottom:var(--space-4); padding:var(--space-3); background:var(--bg-page); border:1px solid var(--border-subtle); border-radius:var(--radius-control);">
+      <summary style="cursor:pointer; font-weight:600; font-size:var(--text-sm);">{{ icon('music', 'sm') }} Добавить образовательную программу</summary>
+      <form method="post" action="/admin/programs" class="form-stack" style="margin-top:var(--space-3);" data-guard-submit>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(12rem, 1fr)); gap:var(--space-3);">
+          <div class="field">
+            <label class="field__label" for="np-dept">Отделение *</label>
+            <select class="select" id="np-dept" name="department_id" required>
+              {% for d in departments %}
+                <option value="{{ d.id }}">{{ d.short_name }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="field">
+            <label class="field__label" for="np-name">Название программы *</label>
+            <input class="input" id="np-name" name="name" required minlength="3" maxlength="160">
+          </div>
+          <div class="field">
+            <label class="field__label" for="np-type">Тип *</label>
+            <select class="select" id="np-type" name="program_type">
+              <option value="dpop">Предпрофессиональная (ДПОП)</option>
+              <option value="dop">Общеразвивающая (ДОП)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label class="field__label" for="np-fund">Основа *</label>
+            <select class="select" id="np-fund" name="funding_type">
+              <option value="budget">Бюджет</option>
+              <option value="paid">Платное обучение</option>
+            </select>
+          </div>
+        </div>
+        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(10rem, 1fr)); gap:var(--space-3);">
+          <div class="field">
+            <label class="field__label" for="np-dur">Срок (лет) *</label>
+            <input class="input mono" id="np-dur" name="duration_years" type="number" min="1" max="10" value="5" required>
+          </div>
+          <div class="field">
+            <label class="field__label" for="np-amin">Мин. возраст (мес.) *</label>
+            <input class="input mono" id="np-amin" name="age_min_months" type="number" min="36" max="204" value="78" required>
+          </div>
+          <div class="field">
+            <label class="field__label" for="np-amax">Макс. возраст (мес.) *</label>
+            <input class="input mono" id="np-amax" name="age_max_months" type="number" min="48" max="216" value="144" required>
+          </div>
+          <div class="field">
+            <label class="field__label" for="np-quota">Мест на приём *</label>
+            <input class="input mono" id="np-quota" name="quota_places" type="number" min="0" max="500" value="10" required>
+          </div>
+        </div>
+        <div class="field">
+          <label class="field__label" for="np-inst">Инструменты (через запятую, если применимо)</label>
+          <input class="input" id="np-inst" name="instruments" maxlength="255">
+        </div>
+        <div class="field">
+          <label class="field__label" for="np-desc">Краткое описание *</label>
+          <textarea class="textarea" id="np-desc" name="description" rows="2" required minlength="10"></textarea>
+        </div>
+        <div>
+          <button type="submit" class="btn btn--primary btn--sm" data-busy-text="Сохраняем…">Добавить программу</button>
+        </div>
+      </form>
+    </details>
+
+    <div class="table-wrap">
+      <table class="data-table data-table--stack">
+        <thead>
+          <tr>
+            <th>Отделение и программа</th>
+            <th>Тип / срок / возраст</th>
+            <th>Квота мест и набор</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for p in programs %}
+            <tr>
+              <td data-label="Программа">
+                <strong>{{ p.name }}</strong>
+                <div class="text-xs text-muted">{{ p.department.short_name }} · {{ p.funding_label }}</div>
+              </td>
+              <td data-label="Параметры" class="text-xs">
+                <div>{{ p.type_label }}</div>
+                <div class="text-muted">{{ p.duration_years }} лет · {{ p.age_range_label }}</div>
+              </td>
+              <td data-label="Управление">
+                <form method="post" action="/admin/programs/{{ p.id }}/update" style="display:flex; flex-wrap:wrap; align-items:center; gap:0.5rem;">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                  <label class="text-xs text-muted" for="pq-{{ p.id }}">Мест:</label>
+                  <input class="input mono" id="pq-{{ p.id }}" name="quota_places" type="number" min="0" max="500" value="{{ p.quota_places }}" style="width:4.8rem; min-height:2.1rem; padding:0.2rem 0.45rem;">
+                  <label style="display:inline-flex; align-items:center; gap:0.3rem; font-size:var(--text-xs); cursor:pointer;">
+                    <input type="checkbox" name="is_active" value="1" {% if p.is_active %}checked{% endif %}>
+                    Ведёт набор
+                  </label>
+                  <button type="submit" class="btn btn--ghost btn--sm">Сохранить</button>
+                </form>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  {# 2. Преподаватели #}
+  <section class="panel">
+    <h2 style="font-size:var(--text-xl); margin-bottom:var(--space-3);">Преподавательский состав ({{ teachers | length }})</h2>
+
+    <details style="margin-bottom:var(--space-4); padding:var(--space-3); background:var(--bg-page); border:1px solid var(--border-subtle); border-radius:var(--radius-control);">
+      <summary style="cursor:pointer; font-weight:600; font-size:var(--text-sm);">{{ icon('users', 'sm') }} Добавить преподавателя</summary>
+      <form method="post" action="/admin/teachers" class="form-stack" style="margin-top:var(--space-3);" data-guard-submit>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(13rem, 1fr)); gap:var(--space-3);">
+          <div class="field">
+            <label class="field__label" for="nt-dept">Отделение *</label>
+            <select class="select" id="nt-dept" name="department_id" required>
+              {% for d in departments %}
+                <option value="{{ d.id }}">{{ d.short_name }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="field">
+            <label class="field__label" for="nt-name">ФИО полностью *</label>
+            <input class="input" id="nt-name" name="full_name" required minlength="5" maxlength="140">
+          </div>
+          <div class="field">
+            <label class="field__label" for="nt-pos">Должность</label>
+            <input class="input" id="nt-pos" name="position" value="Преподаватель" maxlength="100">
+          </div>
+          <div class="field">
+            <label class="field__label" for="nt-cat">Категория</label>
+            <select class="select" id="nt-cat" name="category">
+              <option value="высшая">Высшая</option>
+              <option value="первая">Первая</option>
+              <option value="без категории">Без категории</option>
+            </select>
+          </div>
+          <div class="field">
+            <label class="field__label" for="nt-exp">Стаж (лет) *</label>
+            <input class="input mono" id="nt-exp" name="experience_years" type="number" min="0" max="70" value="5" required>
+          </div>
+        </div>
+        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(15rem, 1fr)); gap:var(--space-3);">
+          <div class="field">
+            <label class="field__label" for="nt-subj">Преподаваемые дисциплины *</label>
+            <input class="input" id="nt-subj" name="subjects" required minlength="3">
+          </div>
+          <div class="field">
+            <label class="field__label" for="nt-edu">Образование *</label>
+            <input class="input" id="nt-edu" name="education" required minlength="3">
+          </div>
+        </div>
+        <div>
+          <button type="submit" class="btn btn--primary btn--sm" data-busy-text="Сохраняем…">Добавить преподавателя</button>
+        </div>
+      </form>
+    </details>
+
+    <div class="table-wrap">
+      <table class="data-table data-table--stack">
+        <thead>
+          <tr>
+            <th>ФИО и отделение</th>
+            <th>Дисциплины и категория</th>
+            <th>Статус</th>
+            <th class="col-num">Действие</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for t in teachers %}
+            <tr>
+              <td data-label="Преподаватель">
+                <strong>{{ t.full_name }}</strong>
+                <div class="text-xs text-muted">{{ t.department.short_name }} · {{ t.position }}</div>
+              </td>
+              <td data-label="Дисциплины" class="text-xs">
+                <div>{{ t.subjects }}</div>
+                <div class="text-muted">Категория: {{ t.category }} · стаж {{ t.experience_years }} л.</div>
+              </td>
+              <td data-label="Статус">
+                {% if t.is_active %}
+                  <span class="badge badge--success">Показан на сайте</span>
+                {% else %}
+                  <span class="badge badge--neutral">Скрыт</span>
+                {% endif %}
+              </td>
+              <td data-label="Действие" class="col-num">
+                <form method="post" action="/admin/teachers/{{ t.id }}/toggle">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                  <button type="submit" class="btn btn--ghost btn--sm">{{ 'Скрыть' if t.is_active else 'Показать' }}</button>
+                </form>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+{% endblock %}

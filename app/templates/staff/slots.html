@@ -1,0 +1,220 @@
+{% extends "staff/base_staff.html" %}
+{% from "macros/icons.html" import icon %}
+{% from "macros/ui.html" import status_badge, alert_box, empty_state %}
+
+{% block title %}Расписание прослушиваний — Приёмная комиссия{% endblock %}
+{% block workspace_title %}Расписание прослушиваний{% endblock %}
+{% block workspace_subtitle %}
+  <p class="text-sm text-muted" style="margin:0.25rem 0 0;">
+    Управление слотами вступительных испытаний, явкой и выставлением оценок.
+  </p>
+{% endblock %}
+
+{% block workspace_body %}
+  {% if msg %}{{ alert_box('success', msg) }}{% endif %}
+  {% if err %}{{ alert_box('error', 'Ошибка операции', err) }}{% endif %}
+
+  {# Фильтры слотов #}
+  <form method="get" action="/staff/slots" class="filter-bar" aria-label="Фильтр расписания прослушиваний">
+    <div class="field" style="flex:1.2 1 13rem;">
+      <label class="field__label" for="sf-dept">Отделение</label>
+      <select class="select" id="sf-dept" name="department_id">
+        <option value="">Все отделения</option>
+        {% for d in departments %}
+          <option value="{{ d.id }}" {% if filters.department_id == d.id %}selected{% endif %}>{{ d.short_name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="field" style="flex:1 1 11rem;">
+      <label class="field__label" for="sf-intake">Набор</label>
+      <select class="select" id="sf-intake" name="intake_id">
+        <option value="">Все наборы</option>
+        {% for it in intakes %}
+          <option value="{{ it.id }}" {% if filters.intake_id == it.id %}selected{% endif %}>{{ it.academic_year }}{% if it.is_open %} (открыт){% endif %}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div style="display:flex; align-items:center; gap:0.5rem; min-height:2.75rem;">
+      <label style="display:inline-flex; align-items:center; gap:0.4rem; font-size:var(--text-sm); cursor:pointer;">
+        <input type="checkbox" name="show_inactive" value="1" {% if filters.show_inactive %}checked{% endif %}>
+        Показывать отключённые
+      </label>
+    </div>
+    <div style="display:flex; gap:0.5rem;">
+      <button type="submit" class="btn btn--primary btn--sm">{{ icon('search', 'sm') }} Показать</button>
+      {% if filters.department_id or filters.intake_id or filters.show_inactive %}
+        <a class="btn btn--ghost btn--sm" href="/staff/slots">Сбросить</a>
+      {% endif %}
+    </div>
+  </form>
+
+  {# Добавление нового слота #}
+  <details class="panel" style="margin-bottom:var(--space-5);">
+    <summary style="cursor:pointer; font-weight:600; font-size:var(--text-md); display:flex; align-items:center; gap:0.5rem;">
+      {{ icon('calendar', 'sm') }} Добавить новый слот прослушивания
+    </summary>
+    <form method="post" action="/staff/slots" class="form-stack" style="margin-top:var(--space-4);" data-guard-submit>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(12rem, 1fr)); gap:var(--space-3);">
+        <div class="field">
+          <label class="field__label" for="ns-intake">Набор *</label>
+          <select class="select" id="ns-intake" name="intake_id" required>
+            {% for it in intakes %}
+              <option value="{{ it.id }}" {% if it.is_open %}selected{% endif %}>{{ it.title }} ({{ it.academic_year }})</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="field">
+          <label class="field__label" for="ns-dept">Отделение *</label>
+          <select class="select" id="ns-dept" name="department_id" required>
+            {% for d in departments %}
+              <option value="{{ d.id }}">{{ d.short_name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="field">
+          <label class="field__label" for="ns-date">Дата *</label>
+          <input class="input mono" id="ns-date" name="slot_date" type="date" min="{{ today_iso }}" required>
+        </div>
+        <div class="field">
+          <label class="field__label" for="ns-start">Начало *</label>
+          <input class="input mono" id="ns-start" name="start_time" type="time" value="10:00" required>
+        </div>
+        <div class="field">
+          <label class="field__label" for="ns-end">Окончание *</label>
+          <input class="input mono" id="ns-end" name="end_time" type="time" value="12:00" required>
+        </div>
+        <div class="field">
+          <label class="field__label" for="ns-cap">Мест (1–50) *</label>
+          <input class="input mono" id="ns-cap" name="capacity" type="number" min="1" max="50" value="4" required>
+        </div>
+      </div>
+      <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(15rem, 1fr)); gap:var(--space-3);">
+        <div class="field">
+          <label class="field__label" for="ns-room">Кабинет / зал *</label>
+          <input class="input" id="ns-room" name="room" minlength="2" maxlength="80" required placeholder="Например: Кабинет № 14 (2 этаж)">
+        </div>
+        <div class="field">
+          <label class="field__label" for="ns-comm">Состав комиссии *</label>
+          <input class="input" id="ns-comm" name="commission_members" minlength="3" maxlength="400" required placeholder="Например: Ерофеева И.Н., Балашова Н.В.">
+        </div>
+      </div>
+      <div>
+        <button type="submit" class="btn btn--primary btn--sm" data-busy-text="Добавляем…">Создать слот</button>
+      </div>
+    </form>
+  </details>
+
+  {# Список слотов #}
+  {% if slots_data %}
+    <div class="form-stack">
+      {% for item in slots_data %}
+        {% set s = item.slot %}
+        <article class="panel">
+          <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:flex-start; gap:var(--space-3); margin-bottom:var(--space-3);">
+            <div>
+              <div style="display:flex; flex-wrap:wrap; align-items:center; gap:var(--space-2);">
+                <strong class="mono" style="font-size:var(--text-md);">
+                  {{ s.slot_date | ru_date }} · {{ s.start_time.strftime('%H:%M') }}–{{ s.end_time.strftime('%H:%M') }}
+                </strong>
+                <span class="badge badge--accent">{{ s.department.short_name }}</span>
+                {% if not s.is_active %}
+                  <span class="badge badge--neutral">Отключён</span>
+                {% elif item.free == 0 %}
+                  <span class="badge badge--warning">Мест нет</span>
+                {% else %}
+                  <span class="badge badge--success">Свободно {{ item.free }} из {{ s.capacity }}</span>
+                {% endif %}
+              </div>
+              <div class="text-sm" style="margin-top:0.25rem;">
+                {{ s.room }} · <span class="text-muted">Комиссия: {{ s.commission_members }}</span>
+              </div>
+            </div>
+
+            <div style="display:flex; align-items:center; gap:var(--space-3);">
+              <div style="min-width:7.5rem;">
+                <div class="text-xs text-muted mono">Занято: {{ item.active_count }} / {{ s.capacity }}</div>
+                <div class="capacity-bar" role="progressbar" aria-valuenow="{{ item.active_count }}" aria-valuemin="0" aria-valuemax="{{ s.capacity }}">
+                  <div class="capacity-bar__fill {{ 'capacity-bar__fill--full' if item.free == 0 else '' }}" style="width:{{ item.pct }}%;"></div>
+                </div>
+              </div>
+              <form method="post" action="/staff/slots/{{ s.id }}/toggle">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                <button type="submit" class="btn btn--ghost btn--sm">
+                  {{ 'Отключить' if s.is_active else 'Включить' }}
+                </button>
+              </form>
+            </div>
+          </div>
+
+          {% if item.bookings %}
+            <div style="display:grid; gap:0.5rem; margin-top:var(--space-3); padding-top:var(--space-3); border-top:1px solid var(--border-subtle);">
+              <div class="text-xs text-muted" style="font-weight:600;">Записанные поступающие ({{ item.bookings | length }})</div>
+              {% for b in item.bookings %}
+                {% set app_b = b.application %}
+                <div class="slot-attendee-row">
+                  <div class="text-sm">
+                    <a href="/staff/applications/{{ app_b.id }}" class="mono" style="font-weight:600; color:var(--color-primary); text-decoration:none;">
+                      {{ app_b.number }}
+                    </a>
+                    · <strong>{{ app_b.child.full_name }}</strong>
+                    <span class="text-xs text-muted">({{ app_b.program.name }})</span>
+                    <span style="margin-inline-start:0.35rem;">{{ status_badge(app_b.status, app_b.status_label) }}</span>
+                    {% if app_b.audition_score is not none %}
+                      <span class="mono text-xs" style="margin-inline-start:0.35rem;"><strong>{{ app_b.audition_score }} б.</strong></span>
+                    {% endif %}
+                  </div>
+
+                  {% if app_b.status == 'audition_scheduled' and b.status == 'active' %}
+                    <div style="display:flex; flex-wrap:wrap; align-items:center; gap:0.4rem;">
+                      <form method="post" action="/staff/applications/{{ app_b.id }}/transition" class="quick-eval-form">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                        <input type="hidden" name="new_status" value="audition_passed">
+                        <input type="hidden" name="next_url" value="/staff/slots">
+                        <label class="visually-hidden" for="qscore-{{ app_b.id }}">Балл для {{ app_b.child.full_name }}</label>
+                        <input
+                          class="input mono"
+                          id="qscore-{{ app_b.id }}"
+                          name="audition_score"
+                          type="number"
+                          min="0"
+                          max="100"
+                          required
+                          placeholder="Балл"
+                          style="width:5.5rem; min-height:2.1rem; padding:0.25rem 0.5rem;"
+                        >
+                        <button type="submit" class="btn btn--primary btn--sm">Пройдено</button>
+                      </form>
+                      <form method="post" action="/staff/applications/{{ app_b.id }}/transition">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                        <input type="hidden" name="new_status" value="no_show">
+                        <input type="hidden" name="next_url" value="/staff/slots">
+                        <button type="submit" class="btn btn--ghost btn--sm">Неявка</button>
+                      </form>
+                    </div>
+                  {% else %}
+                    <a class="btn btn--ghost btn--sm" href="/staff/applications/{{ app_b.id }}">Карточка</a>
+                  {% endif %}
+                </div>
+              {% endfor %}
+            </div>
+          {% else %}
+            <div class="text-xs text-muted" style="padding-top:var(--space-2); border-top:1px solid var(--border-subtle);">
+              На этот слот пока никто не записан.
+            </div>
+          {% endif %}
+        </article>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="panel">
+      {{ empty_state(
+        'calendar',
+        'Слоты прослушиваний не найдены',
+        'Измените параметры фильтра или добавьте новый слот через форму выше.',
+        '/staff/slots',
+        'Сбросить фильтры'
+      ) }}
+    </div>
+  {% endif %}
+{% endblock %}

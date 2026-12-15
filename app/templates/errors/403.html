@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% from "macros/icons.html" import icon %}
+{% from "macros/ui.html" import stave_divider %}
+
+{% block title %}Доступ ограничен (403) — {{ site.school_short_name }}{% endblock %}
+
+{% block content %}
+<section class="section section--spacious">
+  <div class="container container--prose">
+    <p class="mono text-sm" style="color:var(--color-accent-text); margin-bottom:0.5rem;">Код ошибки 403</p>
+    <h1>Нет прав для просмотра этого раздела</h1>
+    {{ stave_divider(compact=True) }}
+    <p class="lead">
+      Ваша учётная запись не имеет доступа к запрошенной странице. Если вы входили как родитель и пытаетесь открыть панель приёмной комиссии или администратора, перейдите в свой кабинет.
+    </p>
+    <div style="display:flex; flex-wrap:wrap; gap:var(--space-3); margin-top:var(--space-5);">
+      <a class="btn btn--primary" href="/">На главную</a>
+      <a class="btn btn--outline" href="/auth/login">Сменить учётную запись</a>
+    </div>
+  </div>
+</section>
+{% endblock %}

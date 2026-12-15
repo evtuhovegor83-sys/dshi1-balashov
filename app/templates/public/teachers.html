@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% from "macros/icons.html" import icon %}
+{% from "macros/ui.html" import empty_state %}
+
+{% block title %}Педагогический состав — {{ site.school_short_name }}{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="/static/css/public.css">{% endblock %}
+
+{% block content %}
+<section class="section">
+  <div class="container">
+    <nav aria-label="Хлебные крошки">
+      <ol class="breadcrumbs">
+        <li><a href="/">Главная</a></li>
+        <li aria-hidden="true">{{ icon('chevron-right', 'sm') }}</li>
+        <li aria-current="page">Преподаватели</li>
+      </ol>
+    </nav>
+
+    <div class="section-head">
+      <div>
+        <h1>Педагогический состав</h1>
+        <p class="lead" style="margin:0;">Преподаватели высшей и первой квалификационной категории, выпускники ведущих консерваторий, институтов культуры и Балашовского музыкального училища.</p>
+      </div>
+    </div>
+
+    <form class="panel" method="get" action="/teachers" style="margin-bottom:var(--space-5); display:flex; flex-wrap:wrap; gap:var(--space-3); align-items:flex-end;">
+      <div class="field" style="flex:1 1 14rem;">
+        <label class="field__label" for="filter-dept">Отделение</label>
+        <select class="select" id="filter-dept" name="dept">
+          <option value="">Все отделения ({{ teachers | length }})</option>
+          {% for d in departments %}
+            <option value="{{ d.slug }}" {% if selected_dept == d.slug %}selected{% endif %}>{{ d.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="field" style="flex:1 1 16rem;">
+        <label class="field__label" for="filter-q">Поиск по фамилии или предмету</label>
+        <input class="input" id="filter-q" name="q" type="search" value="{{ q }}" placeholder="Например: фортепиано, гитара, Егорова">
+      </div>
+      <button class="btn btn--primary" type="submit">{{ icon('search', 'sm') }} Найти</button>
+      {% if selected_dept or q %}
+        <a class="btn btn--ghost" href="/teachers">Сбросить</a>
+      {% endif %}
+    </form>
+
+    {% if teachers %}
+      <div class="teacher-list">
+        {% for t in teachers %}
+          <article class="teacher-card">
+            <div class="teacher-monogram" aria-hidden="true">{{ t.initials }}</div>
+            <div>
+              <div class="teacher-card__name">{{ t.full_name }}</div>
+              <div class="text-xs text-muted" style="margin-bottom:0.4rem;">
+                {{ t.position }} · <a href="/departments/{{ t.department.slug }}">{{ t.department.name }}</a>
+              </div>
+              <p class="text-sm" style="margin:0 0 0.35rem;"><strong>Преподаваемые дисциплины:</strong> {{ t.subjects }}</p>
+              <p class="text-xs text-muted" style="margin:0 0 0.5rem;"><strong>Образование:</strong> {{ t.education }}</p>
+              <div style="display:flex; flex-wrap:wrap; gap:0.35rem;">
+                <span class="badge {{ 'badge--success' if t.category == 'высшая' else 'badge--neutral' }}">Категория: {{ t.category }}</span>
+                <span class="badge badge--accent">Педагогический стаж: {{ t.experience_years }} л.</span>
+              </div>
+            </div>
+          </article>
+        {% endfor %}
+      </div>
+    {% else %}
+      {{ empty_state('users', 'Преподаватели не найдены', 'Попробуйте изменить запрос или сбросить фильтр по отделению.', '/teachers', 'Показать всех') }}
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

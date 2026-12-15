@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% from "macros/icons.html" import icon %}
+
+{% block extra_css %}
+  <link rel="stylesheet" href="/static/css/workspace.css">
+{% endblock %}
+
+{% block content %}
+<div class="workspace-shell">
+  <aside class="workspace-sidebar" aria-label="Навигация рабочего кабинета">
+    {% if current_user %}
+    <div class="workspace-user">
+      <div class="workspace-user__role">{{ current_user.role_label }}</div>
+      <div class="workspace-user__name">{{ current_user.full_name }}</div>
+      <div class="text-xs mono" style="color:var(--text-on-dark-muted); margin-top:0.2rem;">
+        {{ current_user.phone | phone_fmt }}
+      </div>
+    </div>
+    {% endif %}
+
+    <nav aria-label="Разделы кабинета">
+      <ul class="workspace-nav">
+        {% block workspace_nav %}{% endblock %}
+      </ul>
+    </nav>
+
+    {% if current_user %}
+    <div style="margin-top:auto; padding-top:var(--space-4); border-top:1px solid rgba(251,248,241,0.16);">
+      <form method="post" action="/auth/logout">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <button type="submit" class="btn btn--ghost btn--sm" style="width:100%; color:var(--text-on-dark); border-color:rgba(251,248,241,0.3);">
+          {{ icon('log-out', 'sm') }} Выйти
+        </button>
+      </form>
+    </div>
+    {% endif %}
+  </aside>
+
+  <section class="workspace-main">
+    <div class="workspace-header">
+      <div>
+        <h1>{% block workspace_title %}Рабочий кабинет{% endblock %}</h1>
+        {% block workspace_subtitle %}{% endblock %}
+      </div>
+      <div>{% block workspace_actions %}{% endblock %}</div>
+    </div>
+
+    {% block workspace_body %}{% endblock %}
+  </section>
+</div>
+{% endblock %}

@@ -1,0 +1,86 @@
+{% extends "cabinet/base_cabinet.html" %}
+{% from "macros/icons.html" import icon %}
+{% from "macros/ui.html" import error_summary %}
+
+{% block title %}Редактировать профиль ребёнка — {{ site.school_short_name }}{% endblock %}
+{% block workspace_title %}Редактирование: {{ child.full_name }}{% endblock %}
+{% block workspace_actions %}<a class="btn btn--ghost btn--sm" href="/cabinet/children">{{ icon('arrow-left', 'sm') }} К списку детей</a>{% endblock %}
+
+{% block workspace_body %}
+  <div class="panel">
+    {{ error_summary(errors) }}
+    <form method="post" action="/cabinet/children/{{ child.id }}/edit" class="form-stack" data-guard-submit="1" novalidate>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <div class="form-row">
+        <div class="field">
+          <label class="field__label" for="field-last_name">Фамилия <span class="field__req">*</span></label>
+          <input class="input {{ 'is-invalid' if errors.get('last_name') else '' }}" id="field-last_name" name="last_name" type="text" required data-validate="fio" value="{{ form_data.get('last_name', '') }}" data-error="err-last_name">
+          <div id="err-last_name" class="field__error {{ 'is-visible' if errors.get('last_name') else '' }}">{{ errors.get('last_name', '') }}</div>
+        </div>
+        <div class="field">
+          <label class="field__label" for="field-first_name">Имя <span class="field__req">*</span></label>
+          <input class="input {{ 'is-invalid' if errors.get('first_name') else '' }}" id="field-first_name" name="first_name" type="text" required data-validate="fio" value="{{ form_data.get('first_name', '') }}" data-error="err-first_name">
+          <div id="err-first_name" class="field__error {{ 'is-visible' if errors.get('first_name') else '' }}">{{ errors.get('first_name', '') }}</div>
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="field">
+          <label class="field__label" for="field-patronymic">Отчество</label>
+          <input class="input {{ 'is-invalid' if errors.get('patronymic') else '' }}" id="field-patronymic" name="patronymic" type="text" data-validate="fio" value="{{ form_data.get('patronymic', '') }}" data-error="err-patronymic">
+          <div id="err-patronymic" class="field__error {{ 'is-visible' if errors.get('patronymic') else '' }}">{{ errors.get('patronymic', '') }}</div>
+        </div>
+        <div class="field">
+          <label class="field__label" for="field-birth_date">Дата рождения <span class="field__req">*</span></label>
+          <input class="input {{ 'is-invalid' if errors.get('birth_date') else '' }}" id="field-birth_date" name="birth_date" type="date" required value="{{ form_data.get('birth_date', '') }}" data-error="err-birth_date">
+          <div id="err-birth_date" class="field__error {{ 'is-visible' if errors.get('birth_date') else '' }}">{{ errors.get('birth_date', '') }}</div>
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="field">
+          <label class="field__label" for="field-birth_cert_series">Серия свидетельства <span class="field__req">*</span></label>
+          <input class="input mono {{ 'is-invalid' if errors.get('birth_cert_series') else '' }}" id="field-birth_cert_series" name="birth_cert_series" type="text" required data-mask="birth-cert-series" value="{{ form_data.get('birth_cert_series', '') }}" data-error="err-birth_cert_series">
+          <div id="err-birth_cert_series" class="field__error {{ 'is-visible' if errors.get('birth_cert_series') else '' }}">{{ errors.get('birth_cert_series', '') }}</div>
+        </div>
+        <div class="field">
+          <label class="field__label" for="field-birth_cert_number">Номер свидетельства <span class="field__req">*</span></label>
+          <input class="input mono {{ 'is-invalid' if errors.get('birth_cert_number') else '' }}" id="field-birth_cert_number" name="birth_cert_number" type="text" required data-mask="birth-cert-number" value="{{ form_data.get('birth_cert_number', '') }}" data-error="err-birth_cert_number">
+          <div id="err-birth_cert_number" class="field__error {{ 'is-visible' if errors.get('birth_cert_number') else '' }}">{{ errors.get('birth_cert_number', '') }}</div>
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="field">
+          <label class="field__label" for="field-snils">СНИЛС</label>
+          <input class="input mono {{ 'is-invalid' if errors.get('snils') else '' }}" id="field-snils" name="snils" type="text" data-mask="snils" value="{{ form_data.get('snils', '') }}" data-error="err-snils">
+          <div id="err-snils" class="field__error {{ 'is-visible' if errors.get('snils') else '' }}">{{ errors.get('snils', '') }}</div>
+        </div>
+        <div class="field">
+          <label class="field__label" for="field-benefit_category">Льготная категория</label>
+          <select class="select" id="field-benefit_category" name="benefit_category">
+            {% for key, lbl in benefit_labels.items() %}
+              <option value="{{ key }}" {% if form_data.get('benefit_category', 'none') == key %}selected{% endif %}>{{ lbl }}</option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="field">
+          <label class="field__label" for="field-school_info">Школа и класс</label>
+          <input class="input" id="field-school_info" name="school_info" type="text" value="{{ form_data.get('school_info', '') }}">
+        </div>
+        <div class="field">
+          <label class="field__label" for="field-address">Адрес</label>
+          <input class="input" id="field-address" name="address" type="text" value="{{ form_data.get('address', '') }}">
+        </div>
+      </div>
+
+      <div style="display:flex; gap:var(--space-3);">
+        <button type="submit" class="btn btn--primary" data-busy-text="Сохраняем…">Сохранить изменения</button>
+        <a class="btn btn--ghost" href="/cabinet/children">Отмена</a>
+      </div>
+    </form>
+  </div>
+{% endblock %}

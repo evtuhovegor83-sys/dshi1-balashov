@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% from "macros/ui.html" import stave_divider %}
+
+{% block title %}Страница не найдена (404) — {{ site.school_short_name }}{% endblock %}
+
+{% block content %}
+<section class="section section--spacious">
+  <div class="container container--prose">
+    <p class="mono text-sm" style="color:var(--color-accent-text); margin-bottom:0.5rem;">Код ошибки 404</p>
+    <h1>Страница не найдена</h1>
+    {{ stave_divider(compact=True) }}
+    <p class="lead">
+      Возможно, ссылка устарела, в адресе допущена опечатка или у вас нет доступа к запрашиваемому документу.
+    </p>
+    <div style="display:flex; flex-wrap:wrap; gap:var(--space-3); margin-top:var(--space-5);">
+      <a class="btn btn--primary" href="/">Вернуться на главную</a>
+      <a class="btn btn--ghost" href="/departments">Открыть отделения</a>
+      <a class="btn btn--ghost" href="/contacts">Связаться со школой</a>
+    </div>
+  </div>
+</section>
+{% endblock %}

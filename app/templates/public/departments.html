@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+{% from "macros/icons.html" import icon %}
+{% from "macros/ui.html" import empty_state %}
+
+{% block title %}Отделения и программы — {{ site.school_short_name }}{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="/static/css/public.css">{% endblock %}
+
+{% block content %}
+<section class="section">
+  <div class="container">
+    <nav aria-label="Хлебные крошки">
+      <ol class="breadcrumbs">
+        <li><a href="/">Главная</a></li>
+        <li aria-hidden="true">{{ icon('chevron-right', 'sm') }}</li>
+        <li aria-current="page">Отделения и программы</li>
+      </ol>
+    </nav>
+
+    <div class="section-head">
+      <div>
+        <h1>Отделения и образовательные программы</h1>
+        <p class="lead" style="margin:0;">Очная форма обучения на русском языке. Реализуются предпрофессиональные программы по ФГТ и общеразвивающие программы.</p>
+      </div>
+      <div style="display:flex; flex-wrap:wrap; gap:0.4rem;" role="group" aria-label="Фильтр по виду программ">
+        <a class="btn btn--sm {{ 'btn--primary' if ptype == 'all' else 'btn--ghost' }}" href="/departments?ptype=all">Все программы</a>
+        <a class="btn btn--sm {{ 'btn--primary' if ptype == 'dpop' else 'btn--ghost' }}" href="/departments?ptype=dpop">Предпрофессиональные (ДПОП)</a>
+        <a class="btn btn--sm {{ 'btn--primary' if ptype == 'dop' else 'btn--ghost' }}" href="/departments?ptype=dop">Общеразвивающие (ДОП)</a>
+      </div>
+    </div>
+
+    {% if dept_blocks %}
+      <div class="form-stack">
+        {% for block in dept_blocks %}
+          {% set dept = block.department %}
+          <article class="panel">
+            <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:baseline; gap:var(--space-3); margin-bottom:var(--space-3);">
+              <div>
+                <h2 style="font-size:var(--text-2xl); margin:0 0 0.25rem;">
+                  <a href="/departments/{{ dept.slug }}" style="color:var(--text-primary); text-decoration:none;">{{ dept.name }}</a>
+                </h2>
+                <div class="text-sm text-muted">Заведующий отделением: <strong>{{ dept.head_name }}</strong></div>
+              </div>
+              <a class="btn btn--outline btn--sm" href="/departments/{{ dept.slug }}">Подробнее и слоты</a>
+            </div>
+
+            <p class="text-sm" style="margin-bottom:var(--space-4);">{{ dept.description }}</p>
+
+            <div tabindex="0" role="region" aria-label="Программы отделения {{ dept.name }}" class="table-wrap">
+              <table class="data-table data-table--stack">
+                <thead>
+                  <tr>
+                    <th>Программа</th>
+                    <th>Вид</th>
+                    <th>Срок</th>
+                    <th>Возраст на 1 сент.</th>
+                    <th>Основа</th>
+                    <th>План мест</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {% for prog in block.programs %}
+                    <tr>
+                      <td data-label="Программа">
+                        <strong>{{ prog.name }}</strong>
+                        {% if prog.instruments %}
+                          <div class="text-xs text-muted">{{ prog.instruments }}</div>
+                        {% endif %}
+                        {% if prog.requires_medical_cert %}
+                          <div class="text-xs" style="color:var(--status-warning); font-weight:600;">Нужна медсправка от педиатра</div>
+                        {% endif %}
+                      </td>
+                      <td data-label="Вид">
+                        <span class="badge {{ 'badge--info' if prog.program_type == 'dpop' else 'badge--neutral' }}">
+                          {{ 'ДПОП' if prog.program_type == 'dpop' else 'ДОП' }}
+                        </span>
+                      </td>
+                      <td data-label="Срок" class="mono">{{ prog.duration_years }} л.</td>
+                      <td data-label="Возраст">{{ prog.age_range_label }}</td>
+                      <td data-label="Основа">
+                        <span class="badge {{ 'badge--success' if prog.funding_type == 'budget' else 'badge--accent' }}">
+                          {{ prog.funding_label }}
+                        </span>
+                      </td>
+                      <td data-label="План мест" class="mono">{{ prog.quota_places }}</td>
+                    </tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+          </article>
+        {% endfor %}
+      </div>
+    {% else %}
+      {{ empty_state('music', 'Программы не найдены', 'По выбранному фильтру программ нет. Сбросьте фильтр, чтобы увидеть все направления.', '/departments', 'Показать все') }}
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

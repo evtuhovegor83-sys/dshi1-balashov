@@ -1,0 +1,431 @@
+{% extends "staff/base_staff.html" %}
+{% from "macros/icons.html" import icon %}
+{% from "macros/ui.html" import status_badge, alert_box %}
+
+{% block title %}Заявка {{ app_obj.number }} — Приёмная комиссия{% endblock %}
+{% block workspace_title %}Заявка <span class="mono">{{ app_obj.number }}</span>{% endblock %}
+{% block workspace_subtitle %}
+  <div style="display:flex; flex-wrap:wrap; align-items:center; gap:var(--space-2); margin-top:0.35rem;">
+    {{ status_badge(app_obj.status, app_obj.status_label) }}
+    <span class="text-sm text-muted">{{ app_obj.child.full_name }} · {{ app_obj.program.department.short_name }} · {{ app_obj.program.name }}</span>
+  </div>
+{% endblock %}
+{% block workspace_actions %}
+  <a class="btn btn--ghost btn--sm" href="/staff">{{ icon('arrow-left', 'sm') }} К очереди заявок</a>
+{% endblock %}
+
+{% block workspace_body %}
+  {% if msg %}{{ alert_box('success', msg) }}{% endif %}
+  {% if err %}{{ alert_box('error', 'Действие не выполнено', err) }}{% endif %}
+
+  <div class="detail-grid">
+    <div class="form-stack">
+      {# 1. Блок действий приёмной комиссии по текущему статусу (конечный автомат) #}
+      <div class="panel" id="actions">
+        <h2 style="font-size:var(--text-xl); margin-bottom:var(--space-4);">Действия приёмной комиссии</h2>
+
+        {% if app_obj.status == 'submitted' %}
+          <div class="action-box action-box--accent">
+            <h3>Шаг 1: принять заявку на проверку</h3>
+            <p class="text-sm text-muted" style="margin:0 0 var(--space-3);">
+              Проверьте возраст поступающего и загруженные сканы документов. После перевода в статус «На проверке» откроются назначение слота и запрос документов.
+            </p>
+            <form method="post" action="/staff/applications/{{ app_obj.id }}/transition" class="form-stack" data-guard-submit>
+              <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+              <input type="hidden" name="new_status" value="under_review">
+              <div class="field">
+                <label class="field__label" for="take-comment">Комментарий секретаря (необязательно)</label>
+                <input class="input" id="take-comment" name="comment" value="{{ app_obj.staff_comment or '' }}" placeholder="Например: комплект документов принят к проверке">
+              </div>
+              <div>
+                <button type="submit" class="btn btn--primary" data-busy-text="Переводим…">
+                  {{ icon('search', 'sm') }} Взять на проверку
+                </button>
+              </div>
+            </form>
+          </div>
+
+        {% elif app_obj.status == 'under_review' %}
+          <div class="staff-actions-grid">
+            <div class="action-box action-box--accent">
+              <h3>Назначить прослушивание</h3>
+              {% if available_slots %}
+                <form method="post" action="/staff/applications/{{ app_obj.id }}/book-slot" class="form-stack" data-guard-submit>
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                  <div class="field">
+                    <label class="field__label" for="staff-slot-select">Свободный слот отделения</label>
+                    <select class="select" id="staff-slot-select" name="slot_id" required>
+                      <option value="">Выберите дату и время…</option>
+                      {% for item in available_slots %}
+                        {% set s = item.slot %}
+                        <option value="{{ s.id }}" {% if item.free == 0 %}disabled{% endif %}>
+                          {{ s.slot_date | ru_short_date }} {{ s.start_time.strftime('%H:%M') }}–{{ s.end_time.strftime('%H:%M') }} · {{ s.room }} (своб. {{ item.free }}/{{ s.capacity }})
+                        </option>
+                      {% endfor %}
+                    </select>
+                  </div>
+                  <button type="submit" class="btn btn--primary btn--sm" data-busy-text="Назначаем…">
+                    {{ icon('calendar', 'sm') }} Назначить слот
+                  </button>
+                </form>
+              {% else %}
+                <p class="text-sm text-muted" style="margin:0 0 var(--space-3);">Нет открытых будущих слотов для отделения «{{ app_obj.program.department.short_name }}».</p>
+                <a class="btn btn--secondary btn--sm" href="/staff/slots">Создать слот в расписании</a>
+              {% endif %}
+            </div>
+
+            <div class="action-box">
+              <h3>Запросить документы</h3>
+              <form method="post" action="/staff/applications/{{ app_obj.id }}/transition" class="form-stack" data-guard-submit>
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                <input type="hidden" name="new_status" value="docs_needed">
+                <div class="field">
+                  <label class="field__label" for="docs-comment">Что нужно догрузить или исправить *</label>
+                  <textarea class="textarea" id="docs-comment" name="comment" rows="3" minlength="5" required placeholder="Например: прикрепите скан медицинской справки об отсутствии противопоказаний"></textarea>
+                </div>
+                <button type="submit" class="btn btn--secondary btn--sm" data-busy-text="Отправляем…">
+                  {{ icon('alert-triangle', 'sm') }} Отправить запрос родителю
+                </button>
+              </form>
+            </div>
+          </div>
+
+        {% elif app_obj.status == 'docs_needed' %}
+          {{ alert_box('warning', 'Ожидается догрузка документов от родителя', app_obj.docs_needed_comment or 'Комментарий не указан.') }}
+          <form method="post" action="/staff/applications/{{ app_obj.id }}/transition" style="margin-top:var(--space-3);" data-guard-submit>
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <input type="hidden" name="new_status" value="under_review">
+            <input type="hidden" name="comment" value="Недостающие документы предоставлены очно в учебную часть.">
+            <button type="submit" class="btn btn--secondary btn--sm" data-busy-text="Возвращаем…">
+              Документы принесли лично — вернуть на проверку
+            </button>
+          </form>
+
+        {% elif app_obj.status == 'audition_scheduled' %}
+          {% set ab = app_obj.active_booking %}
+          {% if ab and ab.slot %}
+            <div style="padding:var(--space-4); background:var(--bg-page); border:1px solid var(--color-accent); border-radius:var(--radius-control); margin-bottom:var(--space-4);">
+              <div class="text-xs text-muted">Назначенный слот</div>
+              <div class="mono" style="font-weight:700; font-size:var(--text-md); margin-top:0.15rem;">
+                {{ ab.slot.slot_date | ru_date }} · {{ ab.slot.start_time.strftime('%H:%M') }}–{{ ab.slot.end_time.strftime('%H:%M') }}
+              </div>
+              <div class="text-sm" style="margin-top:0.2rem;">{{ ab.slot.room }}</div>
+              <div class="text-xs text-muted">Комиссия: {{ ab.slot.commission_members }}</div>
+            </div>
+          {% endif %}
+
+          <div class="staff-actions-grid">
+            <div class="action-box action-box--accent">
+              <h3>Прослушивание пройдено</h3>
+              <form method="post" action="/staff/applications/{{ app_obj.id }}/transition" class="form-stack" data-guard-submit>
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                <input type="hidden" name="new_status" value="audition_passed">
+                <div class="field">
+                  <label class="field__label" for="aud-score">Итоговый балл (0–100) *</label>
+                  <input class="input mono" id="aud-score" name="audition_score" type="number" min="0" max="100" required placeholder="Например: 88">
+                </div>
+                <div class="field">
+                  <label class="field__label" for="aud-notes">Заключение комиссии</label>
+                  <textarea class="textarea" id="aud-notes" name="audition_notes" rows="2" placeholder="Слух, чувство ритма, музыкальная память…"></textarea>
+                </div>
+                <button type="submit" class="btn btn--primary btn--sm" data-busy-text="Сохраняем…">
+                  {{ icon('check-circle', 'sm') }} Зафиксировать результат
+                </button>
+              </form>
+            </div>
+
+            <div class="action-box">
+              <h3>Неявка на прослушивание</h3>
+              <p class="text-sm text-muted" style="margin:0 0 var(--space-3);">
+                Если поступающий не пришёл на испытание, отметьте неявку. После этого допускается одна повторная запись.
+              </p>
+              <form method="post" action="/staff/applications/{{ app_obj.id }}/transition" class="form-stack" data-guard-submit>
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                <input type="hidden" name="new_status" value="no_show">
+                <div class="field">
+                  <label class="field__label" for="noshow-comment">Примечание (необязательно)</label>
+                  <input class="input" id="noshow-comment" name="comment" placeholder="Например: не явились по болезни">
+                </div>
+                <button type="submit" class="btn btn--secondary btn--sm" data-busy-text="Сохраняем…">
+                  {{ icon('alert-circle', 'sm') }} Отметить неявку
+                </button>
+              </form>
+            </div>
+          </div>
+
+          <details style="margin-top:var(--space-4); padding-top:var(--space-3); border-top:1px solid var(--border-subtle);">
+            <summary class="text-sm" style="cursor:pointer; font-weight:600; color:var(--text-secondary);">Перенести или отменить слот (права комиссии без ограничения 24 ч)</summary>
+            <div style="margin-top:var(--space-3); display:grid; gap:var(--space-3);">
+              {% if available_slots %}
+                <form method="post" action="/staff/applications/{{ app_obj.id }}/book-slot" style="display:flex; flex-wrap:wrap; gap:var(--space-2); align-items:flex-end;">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                  <div class="field" style="flex:1 1 14rem;">
+                    <label class="field__label" for="resched-slot">Новый слот</label>
+                    <select class="select" id="resched-slot" name="slot_id" required>
+                      {% for item in available_slots %}
+                        {% set s = item.slot %}
+                        <option value="{{ s.id }}" {% if item.free == 0 or (ab and ab.slot_id == s.id) %}disabled{% endif %}>
+                          {{ s.slot_date | ru_short_date }} {{ s.start_time.strftime('%H:%M') }} · {{ s.room }} (своб. {{ item.free }}/{{ s.capacity }})
+                        </option>
+                      {% endfor %}
+                    </select>
+                  </div>
+                  <button type="submit" class="btn btn--secondary btn--sm">Перенести</button>
+                </form>
+              {% endif %}
+              <form method="post" action="/staff/applications/{{ app_obj.id }}/cancel-slot">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                <button type="submit" class="btn btn--ghost btn--sm">Отменить бронь и вернуть «На проверку»</button>
+              </form>
+            </div>
+          </details>
+
+        {% elif app_obj.status == 'no_show' %}
+          {% if not app_obj.reschedule_after_noshow_used %}
+            <div class="action-box action-box--accent">
+              <h3>Повторное назначение прослушивания (1 попытка)</h3>
+              {% if available_slots %}
+                <form method="post" action="/staff/applications/{{ app_obj.id }}/book-slot" class="form-stack" data-guard-submit>
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                  <div class="field">
+                    <label class="field__label" for="retry-slot-select">Свободный слот отделения</label>
+                    <select class="select" id="retry-slot-select" name="slot_id" required>
+                      <option value="">Выберите дату и время…</option>
+                      {% for item in available_slots %}
+                        {% set s = item.slot %}
+                        <option value="{{ s.id }}" {% if item.free == 0 %}disabled{% endif %}>
+                          {{ s.slot_date | ru_short_date }} {{ s.start_time.strftime('%H:%M') }}–{{ s.end_time.strftime('%H:%M') }} · {{ s.room }} (своб. {{ item.free }}/{{ s.capacity }})
+                        </option>
+                      {% endfor %}
+                    </select>
+                  </div>
+                  <button type="submit" class="btn btn--primary btn--sm" data-busy-text="Назначаем…">
+                    {{ icon('calendar', 'sm') }} Назначить повторный слот
+                  </button>
+                </form>
+              {% else %}
+                <p class="text-sm text-muted">Нет открытых слотов. <a href="/staff/slots">Создайте слот в расписании</a>.</p>
+              {% endif %}
+            </div>
+          {% else %}
+            {{ alert_box('warning', 'Лимит повторной записи исчерпан', 'Повторная запись после неявки допускается только один раз.') }}
+          {% endif %}
+
+        {% elif app_obj.status == 'audition_passed' %}
+          <div style="margin-bottom:var(--space-4); padding:0.75rem 1rem; background:var(--bg-page); border-radius:var(--radius-control); border:1px solid var(--border-subtle);">
+            <div class="text-sm">
+              Результат прослушивания: <strong class="mono">{{ app_obj.audition_score if app_obj.audition_score is not none else '—' }} баллов</strong>
+              {% if app_obj.audition_notes %} — {{ app_obj.audition_notes }}{% endif %}
+            </div>
+          </div>
+
+          <div class="staff-actions-grid">
+            <div class="action-box action-box--accent">
+              <h3>Зачислить в учебную группу</h3>
+              {% if program_groups %}
+                <form method="post" action="/staff/applications/{{ app_obj.id }}/transition" class="form-stack" data-guard-submit>
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                  <input type="hidden" name="new_status" value="enrolled">
+                  <div class="field">
+                    <label class="field__label" for="enroll-group">Учебная группа *</label>
+                    <select class="select" id="enroll-group" name="group_id" required>
+                      <option value="">Выберите группу…</option>
+                      {% for item in program_groups %}
+                        {% set g = item.group %}
+                        <option value="{{ g.id }}" {% if item.free == 0 %}disabled{% endif %}>
+                          {{ g.name }} ({{ g.academic_year }} · своб. {{ item.free }}/{{ g.capacity }})
+                        </option>
+                      {% endfor %}
+                    </select>
+                  </div>
+                  <div class="field">
+                    <label class="field__label" for="enroll-order">Номер приказа</label>
+                    <input class="input" id="enroll-order" name="order_number" value="{{ default_order_number }}" maxlength="80">
+                  </div>
+                  <button type="submit" class="btn btn--primary btn--sm" data-busy-text="Зачисляем…">
+                    {{ icon('check-circle', 'sm') }} Зачислить в группу
+                  </button>
+                </form>
+              {% else %}
+                <p class="text-sm text-muted" style="margin:0 0 var(--space-3);">Для этой программы ещё не создано ни одной группы.</p>
+                <a class="btn btn--secondary btn--sm" href="/staff/groups">Создать группу</a>
+              {% endif %}
+            </div>
+
+            <div class="action-box action-box--danger">
+              <h3>Оформить отказ</h3>
+              <form method="post" action="/staff/applications/{{ app_obj.id }}/transition" class="form-stack" data-guard-submit>
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                <input type="hidden" name="new_status" value="rejected">
+                <div class="field">
+                  <label class="field__label" for="reject-reason">Причина отказа (обязательно, от 5 символов) *</label>
+                  <textarea class="textarea" id="reject-reason" name="decision_reason" rows="3" minlength="5" required placeholder="Например: недостаточно баллов по итогам конкурсного отбора на бюджетные места"></textarea>
+                </div>
+                <button type="submit" class="btn btn--danger btn--sm" data-busy-text="Сохраняем…">
+                  Оформить отказ
+                </button>
+              </form>
+            </div>
+          </div>
+
+        {% elif app_obj.status == 'enrolled' and app_obj.enrollment %}
+          {{ alert_box(
+            'success',
+            'Ребёнок зачислен в учебную группу «' ~ app_obj.enrollment.group.name ~ '»',
+            (app_obj.enrollment.order_number or 'Приказ оформлен') ~ ('. Преподаватель: ' ~ app_obj.enrollment.group.teacher.full_name if app_obj.enrollment.group.teacher else '')
+          ) }}
+        {% elif app_obj.status == 'rejected' %}
+          {{ alert_box('error', 'Заявка завершена: отказ', app_obj.decision_reason or 'Причина не указана.') }}
+        {% elif app_obj.status == 'withdrawn' %}
+          {{ alert_box('info', 'Заявка отозвана родителем', 'Заявка закрыта и не требует действий приёмной комиссии.') }}
+        {% elif app_obj.status == 'draft' %}
+          {{ alert_box('info', 'Черновик родителя', 'Заявка ещё не отправлена родителем в приёмную комиссию.') }}
+        {% endif %}
+      </div>
+
+      {# 2. Сведения о поступающем и родителе #}
+      <div class="panel">
+        <h2 style="font-size:var(--text-xl);">Поступающий и представитель</h2>
+        <dl style="display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:var(--space-3); margin:0; font-size:var(--text-sm);">
+          <div>
+            <dt class="text-xs text-muted">ФИО ребёнка</dt>
+            <dd style="margin:0.15rem 0 0; font-weight:600;">{{ app_obj.child.full_name }}</dd>
+          </div>
+          <div>
+            <dt class="text-xs text-muted">Дата рождения / возраст на {{ app_obj.intake.age_cutoff_date | ru_short_date }}</dt>
+            <dd style="margin:0.15rem 0 0;">
+              <span class="mono">{{ app_obj.child.birth_date | ru_short_date }}</span> · {{ age_years }} л. {{ age_rem }} мес.
+              {% if age_fits %}
+                <span class="badge badge--success" style="margin-inline-start:0.25rem;">подходит</span>
+              {% else %}
+                <span class="badge badge--warning" style="margin-inline-start:0.25rem;">вне диапазона</span>
+              {% endif %}
+            </dd>
+          </div>
+          <div>
+            <dt class="text-xs text-muted">Свидетельство о рождении</dt>
+            <dd style="margin:0.15rem 0 0;" class="mono">{{ app_obj.child.birth_cert_series }} № {{ app_obj.child.birth_cert_number }}</dd>
+          </div>
+          <div>
+            <dt class="text-xs text-muted">СНИЛС ребёнка</dt>
+            <dd style="margin:0.15rem 0 0;" class="mono">{{ app_obj.child.snils or 'не указан' }}</dd>
+          </div>
+          <div>
+            <dt class="text-xs text-muted">Льготная категория</dt>
+            <dd style="margin:0.15rem 0 0;">{{ app_obj.child.benefit_label }}</dd>
+          </div>
+          <div>
+            <dt class="text-xs text-muted">Школа / детский сад</dt>
+            <dd style="margin:0.15rem 0 0;">{{ app_obj.child.school_info or '—' }}</dd>
+          </div>
+          <div style="grid-column:1 / -1;">
+            <dt class="text-xs text-muted">Адрес проживания</dt>
+            <dd style="margin:0.15rem 0 0;">{{ app_obj.child.address or '—' }}</dd>
+          </div>
+
+          <div style="grid-column:1 / -1; border-top:1px solid var(--border-subtle); padding-top:var(--space-3);">
+            <dt class="text-xs text-muted">Родитель / законный представитель</dt>
+            <dd style="margin:0.15rem 0 0;">
+              <strong>{{ app_obj.parent.full_name }}</strong> ·
+              <span class="mono">{{ app_obj.parent.phone | phone_fmt }}</span> ·
+              <a href="mailto:{{ app_obj.parent.email }}">{{ app_obj.parent.email }}</a>
+            </dd>
+          </div>
+
+          <div>
+            <dt class="text-xs text-muted">Отделение / программа</dt>
+            <dd style="margin:0.15rem 0 0;">{{ app_obj.program.department.name }} — <strong>{{ app_obj.program.name }}</strong> ({{ app_obj.program.age_range_label }})</dd>
+          </div>
+          <div>
+            <dt class="text-xs text-muted">Выбранный инструмент / согласие ПДн</dt>
+            <dd style="margin:0.15rem 0 0;">
+              {{ app_obj.instrument_choice or 'не указан' }} ·
+              {% if app_obj.consent_pdn %}
+                ПДн: <span class="mono">{{ app_obj.consent_version or '152-ФЗ' }}</span> ({{ app_obj.consent_at | ru_short_date }})
+              {% else %}
+                ПДн не подтверждено
+              {% endif %}
+            </dd>
+          </div>
+
+          {% if app_obj.parent_comment %}
+            <div style="grid-column:1 / -1;">
+              <dt class="text-xs text-muted">Пожелания родителя</dt>
+              <dd style="margin:0.15rem 0 0;">{{ app_obj.parent_comment }}</dd>
+            </div>
+          {% endif %}
+        </dl>
+      </div>
+
+      {# 3. Прикреплённые документы с проверкой #}
+      <div class="panel">
+        <h2 style="font-size:var(--text-xl);">Проверка документов ({{ app_obj.documents | length }})</h2>
+        {% if app_obj.documents %}
+          <ul style="list-style:none; margin:0; padding:0; display:grid; gap:0.55rem;">
+            {% for doc in app_obj.documents %}
+              <li class="slot-attendee-row">
+                <div class="text-sm">
+                  <strong>{{ doc.type_label }}</strong> · {{ doc.original_filename }}
+                  <span class="mono text-xs text-muted">({{ (doc.file_size / 1024) | round(1) }} КБ)</span>
+                  {% if doc.is_verified %}
+                    <span class="badge badge--success" style="margin-inline-start:0.35rem;">Проверен</span>
+                  {% else %}
+                    <span class="badge badge--warning" style="margin-inline-start:0.35rem;">Не проверен</span>
+                  {% endif %}
+                </div>
+                <div style="display:flex; gap:0.4rem; flex-wrap:wrap;">
+                  <a class="btn btn--ghost btn--sm" href="/cabinet/documents/{{ doc.id }}">
+                    {{ icon('download', 'sm') }} Открыть
+                  </a>
+                  <form method="post" action="/staff/applications/{{ app_obj.id }}/documents/{{ doc.id }}/verify">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                    <button type="submit" class="btn {{ 'btn--ghost' if doc.is_verified else 'btn--secondary' }} btn--sm">
+                      {{ 'Снять отметку' if doc.is_verified else 'Отметить проверенным' }}
+                    </button>
+                  </form>
+                </div>
+              </li>
+            {% endfor %}
+          </ul>
+        {% else %}
+          <p class="text-sm text-muted" style="margin:0;">Родитель пока не загрузил ни одного документа.</p>
+        {% endif %}
+      </div>
+
+      {# 4. Служебный комментарий #}
+      <div class="panel">
+        <h2 style="font-size:var(--text-xl);">Служебная заметка комиссии</h2>
+        <form method="post" action="/staff/applications/{{ app_obj.id }}/comment" class="form-stack">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <div class="field">
+            <label class="field__label" for="staff-note">Комментарий по заявке (виден родителю в карточке)</label>
+            <textarea class="textarea" id="staff-note" name="staff_comment" rows="2" maxlength="1000" placeholder="Дополнительные пометки по документам или прослушиванию…">{{ app_obj.staff_comment or '' }}</textarea>
+          </div>
+          <div>
+            <button type="submit" class="btn btn--secondary btn--sm">Сохранить заметку</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    {# Правая колонка: журнал аудита по заявке #}
+    <aside class="panel">
+      <h2 style="font-size:var(--text-xl);">Журнал изменений</h2>
+      {% if timeline %}
+        <ul class="timeline">
+          {% for ev in timeline %}
+            <li class="timeline__item">
+              <div class="timeline__time">{{ ev.created_at | ru_datetime }}</div>
+              <div class="text-sm">{{ ev.summary }}</div>
+              <div class="text-xs text-muted">
+                {% if ev.actor %}{{ ev.actor.full_name }} ({{ ev.actor.role_label }}){% else %}Система{% endif %}
+              </div>
+            </li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <p class="text-sm text-muted">Записей пока нет.</p>
+      {% endif %}
+    </aside>
+  </div>
+{% endblock %}

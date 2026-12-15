@@ -1,0 +1,135 @@
+{% extends "base.html" %}
+{% from "macros/icons.html" import icon %}
+{% from "macros/ui.html" import stave_divider, empty_state %}
+
+{% block title %}{{ department.name }} — {{ site.school_short_name }}{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="/static/css/public.css">{% endblock %}
+
+{% block content %}
+<section class="section">
+  <div class="container">
+    <nav aria-label="Хлебные крошки">
+      <ol class="breadcrumbs">
+        <li><a href="/">Главная</a></li>
+        <li aria-hidden="true">{{ icon('chevron-right', 'sm') }}</li>
+        <li><a href="/departments">Отделения</a></li>
+        <li aria-hidden="true">{{ icon('chevron-right', 'sm') }}</li>
+        <li aria-current="page">{{ department.name }}</li>
+      </ol>
+    </nav>
+
+    <div class="detail-split">
+      <div>
+        <h1>{{ department.name }}</h1>
+        <p class="text-sm text-muted" style="margin-bottom:var(--space-3);">
+          Заведующий отделением: <strong style="color:var(--text-primary);">{{ department.head_name }}</strong>
+        </p>
+        <p class="lead">{{ department.description }}</p>
+
+        {% if department.creative_ensembles %}
+          <div class="panel panel--tinted" style="margin-bottom:var(--space-5);">
+            <h4>Творческие коллективы отделения</h4>
+            <p class="text-sm" style="margin:0;">{{ department.creative_ensembles }}</p>
+          </div>
+        {% endif %}
+
+        <h2>Программы обучения</h2>
+        <div tabindex="0" role="region" aria-label="Образовательные программы" class="table-wrap" style="margin-bottom:var(--space-6);">
+          <table class="data-table data-table--stack">
+            <thead>
+              <tr>
+                <th>Программа</th>
+                <th>Срок и возраст</th>
+                <th>Основа</th>
+                <th>Запись</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for prog in programs %}
+                <tr>
+                  <td data-label="Программа">
+                    <strong>{{ prog.name }}</strong>
+                    <div class="text-xs text-muted">{{ prog.type_label }}</div>
+                    <p class="text-xs text-muted" style="margin:0.35rem 0 0;">{{ prog.description }}</p>
+                  </td>
+                  <td data-label="Срок и возраст">
+                    <div class="mono">{{ prog.duration_years }} лет</div>
+                    <div class="text-xs text-muted">{{ prog.age_range_label }}</div>
+                  </td>
+                  <td data-label="Основа">
+                    <span class="badge {{ 'badge--success' if prog.funding_type == 'budget' else 'badge--accent' }}">{{ prog.funding_label }}</span>
+                    <div class="text-xs mono text-muted" style="margin-top:0.25rem;">Квота: {{ prog.quota_places }}</div>
+                  </td>
+                  <td data-label="Запись">
+                    {% if active_intake %}
+                      <a class="btn btn--primary btn--sm" href="{{ '/cabinet/apply?program_id=' ~ prog.id if current_user else '/auth/register' }}">Подать заявку</a>
+                    {% else %}
+                      <span class="text-xs text-muted">Приём закрыт</span>
+                    {% endif %}
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+
+        <h2>Преподаватели отделения</h2>
+        {% if teachers %}
+          <div class="teacher-list">
+            {% for t in teachers %}
+              <article class="teacher-card">
+                <div class="teacher-monogram" aria-hidden="true">{{ t.initials }}</div>
+                <div>
+                  <div class="teacher-card__name">{{ t.full_name }}</div>
+                  <div class="text-xs text-muted" style="margin-bottom:0.35rem;">{{ t.position }}</div>
+                  <p class="text-xs" style="margin:0 0 0.35rem;"><strong>Предметы:</strong> {{ t.subjects }}</p>
+                  <div style="display:flex; flex-wrap:wrap; gap:0.35rem;">
+                    <span class="badge badge--neutral">Категория: {{ t.category }}</span>
+                    <span class="badge badge--accent">Стаж: {{ t.experience_years }} л.</span>
+                  </div>
+                </div>
+              </article>
+            {% endfor %}
+          </div>
+        {% endif %}
+      </div>
+
+      <aside class="form-stack">
+        <div class="panel">
+          <h3>Требования к прослушиванию</h3>
+          <p class="text-sm" style="margin-bottom:var(--space-3);">{{ department.audition_requirements }}</p>
+          <a class="btn btn--primary" style="width:100%;" href="{{ '/cabinet/apply' if current_user else '/auth/register' }}">
+            Записаться на прослушивание
+          </a>
+        </div>
+
+        <div class="panel">
+          <h3>Ближайшие слоты прослушиваний</h3>
+          {% if slots %}
+            <div class="form-stack" style="gap:var(--space-3);">
+              {% for s in slots %}
+                <div style="padding:var(--space-3); background:var(--bg-page); border:1px solid var(--border-subtle); border-radius:var(--radius-control);">
+                  <div style="display:flex; justify-content:space-between; align-items:baseline; gap:0.5rem;">
+                    <strong class="mono text-sm">{{ s.slot.slot_date | ru_short_date }}</strong>
+                    <span class="mono text-xs">{{ s.slot.start_time.strftime('%H:%M') }}–{{ s.slot.end_time.strftime('%H:%M') }}</span>
+                  </div>
+                  <div class="text-xs text-muted" style="margin:0.2rem 0;">{{ s.slot.room }}</div>
+                  <div class="text-xs" style="margin-top:0.25rem;">
+                    {% if s.free > 0 %}
+                      <span class="badge badge--success">Свободно {{ s.free }} из {{ s.slot.capacity }}</span>
+                    {% else %}
+                      <span class="badge badge--error">Мест нет</span>
+                    {% endif %}
+                  </div>
+                </div>
+              {% endfor %}
+            </div>
+          {% else %}
+            <p class="text-sm text-muted" style="margin:0;">Слоты на ближайшее время формируются приёмной комиссией. Уточните по тел. {{ site.phone_main }}.</p>
+          {% endif %}
+        </div>
+      </aside>
+    </div>
+  </div>
+</section>
+{% endblock %}

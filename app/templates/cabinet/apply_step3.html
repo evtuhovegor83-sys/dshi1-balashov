@@ -1,0 +1,58 @@
+{% extends "cabinet/base_cabinet.html" %}
+{% from "macros/icons.html" import icon %}
+{% from "macros/ui.html" import wizard_stepper %}
+
+{% block title %}Новая заявка: шаг 3 из 4 — {{ site.school_short_name }}{% endblock %}
+{% block workspace_title %}Выбор времени прослушивания{% endblock %}
+{% block workspace_subtitle %}
+  <p class="text-sm text-muted" style="margin:0.2rem 0 0;">
+    Черновик <span class="mono">{{ app_obj.number }}</span> · {{ app_obj.child.full_name }} · «{{ app_obj.program.name }}»
+  </p>
+{% endblock %}
+
+{% block workspace_body %}
+  <div class="panel">
+    {{ wizard_stepper(3) }}
+    <h2 style="font-size:var(--text-xl);">Шаг 3. Выберите слот вступительного прослушивания</h2>
+    <p class="text-sm text-muted">
+      Бронирование фиксируется на шаге 4 сразу при отправке заявки (в транзакции, без двойной записи). Вы также можете пропустить выбор слота сейчас и записаться позже из карточки заявки.
+    </p>
+
+    {% if slots %}
+      <form method="get" action="/cabinet/applications/{{ app_obj.id }}/wizard/submit" class="form-stack">
+        <div style="display:grid; gap:var(--space-3);">
+          {% for item in slots %}
+            {% set s = item.slot %}
+            <label style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:var(--space-3); padding:var(--space-4); border:1px solid var(--border-subtle); border-radius:var(--radius-control); background:var(--bg-page); cursor:{{ 'pointer' if item.free > 0 else 'not-allowed' }}; opacity:{{ '1' if item.free > 0 else '0.55' }};">
+              <div style="display:flex; align-items:flex-start; gap:var(--space-3);">
+                <input type="radio" name="slot_id" value="{{ s.id }}" {% if item.free == 0 %}disabled{% endif %} {% if loop.first and item.free > 0 %}checked{% endif %} style="margin-top:0.25rem; accent-color:var(--color-primary);">
+                <div>
+                  <div class="mono" style="font-weight:600;">
+                    {{ s.slot_date | ru_date }} · {{ s.start_time.strftime('%H:%M') }}–{{ s.end_time.strftime('%H:%M') }}
+                  </div>
+                  <div class="text-sm">{{ s.room }}</div>
+                  <div class="text-xs text-muted">Комиссия: {{ s.commission_members }}</div>
+                </div>
+              </div>
+              <div>
+                {% if item.free > 0 %}
+                  <span class="badge badge--success">Свободно {{ item.free }} из {{ s.capacity }}</span>
+                {% else %}
+                  <span class="badge badge--error">Мест нет</span>
+                {% endif %}
+              </div>
+            </label>
+          {% endfor %}
+        </div>
+
+        <div style="display:flex; flex-wrap:wrap; gap:var(--space-3);">
+          <button type="submit" class="btn btn--primary">Далее: документы и согласие</button>
+          <a class="btn btn--ghost" href="/cabinet/applications/{{ app_obj.id }}/wizard/submit">Пропустить выбор слота пока</a>
+        </div>
+      </form>
+    {% else %}
+      <p class="text-sm text-muted">Свободных слотов на ближайшее время нет — комиссия назначит дату после проверки документов.</p>
+      <a class="btn btn--primary" href="/cabinet/applications/{{ app_obj.id }}/wizard/submit">Перейти к документам и отправке</a>
+    {% endif %}
+  </div>
+{% endblock %}

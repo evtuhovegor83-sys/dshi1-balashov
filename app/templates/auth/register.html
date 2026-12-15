@@ -1,0 +1,208 @@
+{% extends "base.html" %}
+{% from "macros/icons.html" import icon %}
+{% from "macros/ui.html" import error_summary %}
+
+{% block title %}Регистрация родителя — {{ site.school_short_name }}{% endblock %}
+
+{% block content %}
+<section class="section">
+  <div class="container container--prose">
+    <h1>Регистрация родителя</h1>
+    <p class="lead">Создайте личный кабинет, чтобы добавить профиль ребёнка, подать заявку и выбрать удобное время вступительного прослушивания.</p>
+
+    {{ error_summary(errors) }}
+
+    <div class="panel">
+      <form method="post" action="/auth/register" class="form-stack" data-guard-submit="1" novalidate>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <div class="hp-field" aria-hidden="true">
+          <label for="hp-website">Оставьте поле пустым</label>
+          <input type="text" id="hp-website" name="website" tabindex="-1" autocomplete="off">
+        </div>
+
+        <div class="form-row">
+          <div class="field">
+            <label class="field__label" for="field-last_name">Фамилия <span class="field__req">*</span></label>
+            <span class="field__hint" id="hint-last_name">Кириллица, 2–40 символов</span>
+            <input
+              class="input {{ 'is-invalid' if errors.get('last_name') else '' }}"
+              id="field-last_name"
+              name="last_name"
+              type="text"
+              required
+              autocomplete="family-name"
+              data-validate="fio"
+              value="{{ form_data.get('last_name', '') }}"
+              aria-describedby="hint-last_name"
+              data-error="err-last_name"
+              placeholder="Иванова"
+            >
+            <div id="err-last_name" class="field__error {{ 'is-visible' if errors.get('last_name') else '' }}">
+              {{ errors.get('last_name', 'Укажите фамилию кириллицей.') }}
+            </div>
+          </div>
+
+          <div class="field">
+            <label class="field__label" for="field-first_name">Имя <span class="field__req">*</span></label>
+            <span class="field__hint" id="hint-first_name">Кириллица, 2–40 символов</span>
+            <input
+              class="input {{ 'is-invalid' if errors.get('first_name') else '' }}"
+              id="field-first_name"
+              name="first_name"
+              type="text"
+              required
+              autocomplete="given-name"
+              data-validate="fio"
+              value="{{ form_data.get('first_name', '') }}"
+              aria-describedby="hint-first_name"
+              data-error="err-first_name"
+              placeholder="Елена"
+            >
+            <div id="err-first_name" class="field__error {{ 'is-visible' if errors.get('first_name') else '' }}">
+              {{ errors.get('first_name', 'Укажите имя кириллицей.') }}
+            </div>
+          </div>
+        </div>
+
+        <div class="field">
+          <label class="field__label" for="field-patronymic">Отчество (при наличии)</label>
+          <span class="field__hint" id="hint-patronymic">Необязательно, только кириллица</span>
+          <input
+            class="input {{ 'is-invalid' if errors.get('patronymic') else '' }}"
+            id="field-patronymic"
+            name="patronymic"
+            type="text"
+            autocomplete="additional-name"
+            data-validate="fio"
+            value="{{ form_data.get('patronymic', '') }}"
+            aria-describedby="hint-patronymic"
+            data-error="err-patronymic"
+            placeholder="Петровна"
+          >
+          <div id="err-patronymic" class="field__error {{ 'is-visible' if errors.get('patronymic') else '' }}">
+            {{ errors.get('patronymic', 'Проверьте отчество.') }}
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="field">
+            <label class="field__label" for="field-phone">Мобильный телефон <span class="field__req">*</span></label>
+            <span class="field__hint" id="hint-phone">Маска +7 (___) ___-__-__. Можно вставить 8…, 7… или +7…</span>
+            <input
+              class="input mono {{ 'is-invalid' if errors.get('phone') else '' }}"
+              id="field-phone"
+              name="phone"
+              type="tel"
+              required
+              autocomplete="tel"
+              data-mask="phone"
+              value="{{ form_data.get('phone', '') }}"
+              aria-describedby="hint-phone"
+              data-error="err-phone"
+              placeholder="+7 (927) 000-00-00"
+            >
+            <div id="err-phone" class="field__error {{ 'is-visible' if errors.get('phone') else '' }}">
+              {{ errors.get('phone', 'Введите корректный российский номер телефона.') }}
+            </div>
+          </div>
+
+          <div class="field">
+            <label class="field__label" for="field-email">Электронная почта <span class="field__req">*</span></label>
+            <span class="field__hint" id="hint-email">Для уведомлений о статусе заявки</span>
+            <input
+              class="input {{ 'is-invalid' if errors.get('email') else '' }}"
+              id="field-email"
+              name="email"
+              type="email"
+              required
+              autocomplete="email"
+              spellcheck="false"
+              value="{{ form_data.get('email', '') }}"
+              aria-describedby="hint-email"
+              data-error="err-email"
+              placeholder="name@mail.ru"
+            >
+            <div id="err-email" class="field__error {{ 'is-visible' if errors.get('email') else '' }}">
+              {{ errors.get('email', 'Введите корректный адрес электронной почты.') }}
+            </div>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="field">
+            <label class="field__label" for="field-password">Пароль <span class="field__req">*</span></label>
+            <span class="field__hint" id="hint-password">От 8 символов, хотя бы одна буква и цифра</span>
+            <input
+              class="input {{ 'is-invalid' if errors.get('password') else '' }}"
+              id="field-password"
+              name="password"
+              type="password"
+              required
+              minlength="8"
+              autocomplete="new-password"
+              data-password-meter="reg-pwd-meter"
+              aria-describedby="hint-password"
+              data-error="err-password"
+            >
+            <div id="reg-pwd-meter" class="pwd-meter" data-level="0">
+              <div class="pwd-meter__bars">
+                <div class="pwd-meter__seg"></div>
+                <div class="pwd-meter__seg"></div>
+                <div class="pwd-meter__seg"></div>
+              </div>
+              <div class="pwd-meter__text">Минимум 8 символов, буква и цифра</div>
+            </div>
+            <div id="err-password" class="field__error {{ 'is-visible' if errors.get('password') else '' }}">
+              {{ errors.get('password', 'Пароль не соответствует требованиям.') }}
+            </div>
+          </div>
+
+          <div class="field">
+            <label class="field__label" for="field-password_confirm">Повторите пароль <span class="field__req">*</span></label>
+            <span class="field__hint" id="hint-password_confirm">Введите пароль ещё раз для проверки</span>
+            <input
+              class="input {{ 'is-invalid' if errors.get('password_confirm') else '' }}"
+              id="field-password_confirm"
+              name="password_confirm"
+              type="password"
+              required
+              minlength="8"
+              autocomplete="new-password"
+              aria-describedby="hint-password_confirm"
+              data-error="err-password_confirm"
+            >
+            <div id="err-password_confirm" class="field__error {{ 'is-visible' if errors.get('password_confirm') else '' }}">
+              {{ errors.get('password_confirm', 'Пароли не совпадают.') }}
+            </div>
+          </div>
+        </div>
+
+        <div class="field">
+          <label class="checkbox-field" for="field-consent_pdn">
+            <input
+              type="checkbox"
+              id="field-consent_pdn"
+              name="consent_pdn"
+              value="1"
+              required
+              {% if form_data.get('consent_pdn') %}checked{% endif %}
+              data-error="err-consent_pdn"
+            >
+            <span>
+              Даю согласие ГУ ДО «ДШИ № 1» г. Балашова на обработку персональных данных в соответствии с Федеральным законом № 152-ФЗ (версия 1.0) <span class="field__req">*</span>
+            </span>
+          </label>
+          <div id="err-consent_pdn" class="field__error {{ 'is-visible' if errors.get('consent_pdn') else '' }}">
+            {{ errors.get('consent_pdn', 'Необходимо согласие на обработку ПДн.') }}
+          </div>
+        </div>
+
+        <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:var(--space-3);">
+          <button type="submit" class="btn btn--primary" data-busy-text="Создаём кабинет…">Зарегистрироваться</button>
+          <span class="text-sm text-muted">Уже есть учётная запись? <a href="/auth/login">Войти</a></span>
+        </div>
+      </form>
+    </div>
+  </div>
+</section>
+{% endblock %}

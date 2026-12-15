@@ -1,0 +1,170 @@
+{% extends "admin/base_admin.html" %}
+{% from "macros/icons.html" import icon %}
+{% from "macros/ui.html" import alert_box, empty_state %}
+
+{% block title %}Пользователи и роли — Панель администратора{% endblock %}
+{% block workspace_title %}Пользователи и роли{% endblock %}
+{% block workspace_subtitle %}
+  <p class="text-sm text-muted" style="margin:0.25rem 0 0;">
+    Управление учётными записями, правами доступа и блокировкой. Нельзя разжаловать или заблокировать себя и последнего активного администратора.
+  </p>
+{% endblock %}
+
+{% block workspace_body %}
+  {% if msg %}{{ alert_box('success', msg) }}{% endif %}
+  {% if err %}{{ alert_box('error', 'Операция отклонена', err) }}{% endif %}
+
+  <form method="get" action="/admin/users" class="filter-bar" aria-label="Фильтр пользователей">
+    <div class="field" style="flex:1 1 11rem;">
+      <label class="field__label" for="uf-role">Роль</label>
+      <select class="select" id="uf-role" name="role">
+        <option value="">Все роли</option>
+        {% for rk, rlbl in role_labels.items() %}
+          <option value="{{ rk }}" {% if filters.role == rk %}selected{% endif %}>{{ rlbl }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="field" style="flex:0.9 1 10rem;">
+      <label class="field__label" for="uf-active">Статус</label>
+      <select class="select" id="uf-active" name="active">
+        <option value="">Любой</option>
+        <option value="1" {% if filters.active == '1' %}selected{% endif %}>Активные</option>
+        <option value="0" {% if filters.active == '0' %}selected{% endif %}>Заблокированные</option>
+      </select>
+    </div>
+    <div class="field" style="flex:1.4 1 14rem;">
+      <label class="field__label" for="uf-q">Поиск</label>
+      <input class="input" id="uf-q" name="q" type="search" value="{{ filters.q }}" placeholder="ФИО, e-mail или телефон">
+    </div>
+    <div style="display:flex; gap:0.5rem;">
+      <button type="submit" class="btn btn--primary btn--sm">{{ icon('search', 'sm') }} Найти</button>
+      {% if filters.role or filters.active or filters.q %}
+        <a class="btn btn--ghost btn--sm" href="/admin/users">Сбросить</a>
+      {% endif %}
+    </div>
+  </form>
+
+  {# Создание нового сотрудника / пользователя #}
+  <details class="panel" style="margin-bottom:var(--space-5);">
+    <summary style="cursor:pointer; font-weight:600; font-size:var(--text-md); display:flex; align-items:center; gap:0.5rem;">
+      {{ icon('user', 'sm') }} Добавить сотрудника или пользователя
+    </summary>
+    <form method="post" action="/admin/users/create" class="form-stack" style="margin-top:var(--space-4);" data-guard-submit>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(12rem, 1fr)); gap:var(--space-3);">
+        <div class="field">
+          <label class="field__label" for="nu-last">Фамилия *</label>
+          <input class="input" id="nu-last" name="last_name" required minlength="2" maxlength="40" data-capitalize="fio">
+        </div>
+        <div class="field">
+          <label class="field__label" for="nu-first">Имя *</label>
+          <input class="input" id="nu-first" name="first_name" required minlength="2" maxlength="40" data-capitalize="fio">
+        </div>
+        <div class="field">
+          <label class="field__label" for="nu-patr">Отчество</label>
+          <input class="input" id="nu-patr" name="patronymic" maxlength="40" data-capitalize="fio">
+        </div>
+        <div class="field">
+          <label class="field__label" for="nu-role">Роль *</label>
+          <select class="select" id="nu-role" name="role" required>
+            <option value="secretary" selected>Секретарь приёмной комиссии</option>
+            <option value="admin">Администратор</option>
+            <option value="parent">Родитель</option>
+          </select>
+        </div>
+      </div>
+      <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(13rem, 1fr)); gap:var(--space-3);">
+        <div class="field">
+          <label class="field__label" for="nu-phone">Телефон *</label>
+          <input class="input mono" id="nu-phone" name="phone" type="tel" required data-mask="phone" placeholder="+7 (___) ___-__-__">
+        </div>
+        <div class="field">
+          <label class="field__label" for="nu-email">E-mail *</label>
+          <input class="input" id="nu-email" name="email" type="email" required placeholder="staff@dshi1-balashov.ru">
+        </div>
+        <div class="field">
+          <label class="field__label" for="nu-pwd">Временный пароль (от 8 симв., буква + цифра) *</label>
+          <input class="input" id="nu-pwd" name="password" type="password" required minlength="8">
+        </div>
+      </div>
+      <div>
+        <button type="submit" class="btn btn--primary btn--sm" data-busy-text="Создаём…">Создать учётную запись</button>
+      </div>
+    </form>
+  </details>
+
+  <div class="panel">
+    {% if users %}
+      <div class="table-wrap">
+        <table class="data-table data-table--stack">
+          <thead>
+            <tr>
+              <th>Пользователь</th>
+              <th>Контакты</th>
+              <th>Роль</th>
+              <th>Статус</th>
+              <th class="col-num">Управление</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for u in users %}
+              {% set is_self = (current_user and u.id == current_user.id) %}
+              {% set is_last_admin = (u.role == 'admin' and u.is_active and active_admin_count <= 1) %}
+              <tr>
+                <td data-label="Пользователь">
+                  <strong>{{ u.full_name }}</strong>
+                  {% if is_self %}<span class="badge badge--accent" style="margin-inline-start:0.35rem;">Вы</span>{% endif %}
+                  <div class="text-xs text-muted">ID {{ u.id }} · рег. {{ u.created_at | ru_short_date }}</div>
+                </td>
+                <td data-label="Контакты">
+                  <div class="mono text-xs">{{ u.phone | phone_fmt }}</div>
+                  <div class="text-xs text-muted">{{ u.email }}</div>
+                </td>
+                <td data-label="Роль">
+                  {% if is_self or is_last_admin %}
+                    <span class="badge badge--info">{{ u.role_label }}</span>
+                    <div class="text-xs text-muted" style="margin-top:0.2rem;">
+                      {{ 'Собственная роль защищена' if is_self else 'Последний активный админ' }}
+                    </div>
+                  {% else %}
+                    <form method="post" action="/admin/users/{{ u.id }}/role" style="display:flex; flex-wrap:wrap; gap:0.35rem; align-items:center;">
+                      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                      <label class="visually-hidden" for="role-{{ u.id }}">Роль для {{ u.full_name }}</label>
+                      <select class="select" id="role-{{ u.id }}" name="new_role" style="width:auto; max-width:100%; min-height:2.1rem; padding:0.2rem 0.55rem; font-size:var(--text-xs);">
+                        {% for rk, rlbl in role_labels.items() %}
+                          <option value="{{ rk }}" {% if u.role == rk %}selected{% endif %}>{{ rlbl }}</option>
+                        {% endfor %}
+                      </select>
+                      <button type="submit" class="btn btn--ghost btn--sm">Сменить</button>
+                    </form>
+                  {% endif %}
+                </td>
+                <td data-label="Статус">
+                  {% if u.is_active %}
+                    <span class="badge badge--success">Активен</span>
+                  {% else %}
+                    <span class="badge badge--error">Заблокирован</span>
+                  {% endif %}
+                </td>
+                <td data-label="Управление" class="col-num">
+                  {% if is_self or is_last_admin %}
+                    <span class="text-xs text-muted">Защищено</span>
+                  {% else %}
+                    <form method="post" action="/admin/users/{{ u.id }}/toggle-active">
+                      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                      <button type="submit" class="btn {{ 'btn--danger' if u.is_active else 'btn--secondary' }} btn--sm">
+                        {{ 'Заблокировать' if u.is_active else 'Разблокировать' }}
+                      </button>
+                    </form>
+                  {% endif %}
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      {{ empty_state('users', 'Пользователи не найдены', 'По заданному фильтру записей нет.', '/admin/users', 'Показать всех') }}
+    {% endif %}
+  </div>
+{% endblock %}

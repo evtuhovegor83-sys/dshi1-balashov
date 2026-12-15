@@ -1,0 +1,279 @@
+{% extends "base.html" %}
+{% from "macros/icons.html" import icon %}
+{% from "macros/ui.html" import status_badge, alert_box, empty_state, stave_divider, wizard_stepper %}
+
+{% block title %}Дизайн-система и компоненты — {{ site.school_short_name }}{% endblock %}
+
+{% block content %}
+<section class="section">
+  <div class="container">
+    <nav aria-label="Хлебные крошки">
+      <ol class="breadcrumbs">
+        <li><a href="/">Главная</a></li>
+        <li aria-hidden="true">{{ icon('chevron-right', 'sm') }}</li>
+        <li aria-current="page">Дизайн-система</li>
+      </ol>
+    </nav>
+
+    <div style="display:grid; grid-template-columns: 1.35fr 1fr; gap:var(--space-6); align-items:end;" class="uikit-hero">
+      <div>
+        <h1>Афишный эдиториал ДШИ № 1 г. Балашова</h1>
+        <p class="lead">
+          Тёплая бумажная поверхность, глубокий бордо и ночной синий с латунным нотным станом, локальные шрифты Cormorant Garamond, Onest и JetBrains Mono. Все пары проверены на контраст WCAG AA.
+        </p>
+      </div>
+      <div class="panel">
+        <div class="text-xs text-muted" style="margin-bottom:0.5rem;">Идентификация и шрифты (офлайн woff2)</div>
+        <div style="font-family:var(--font-display); font-size:1.75rem; font-weight:700; color:var(--color-primary);">
+          Cormorant Garamond · Заголовки
+        </div>
+        <div style="font-size:1rem; margin-top:0.25rem;">
+          Onest · Основной текст и интерфейс (16 px / 1.55)
+        </div>
+        <div class="mono text-sm" style="margin-top:0.25rem; color:var(--color-accent-text);">
+          JetBrains Mono · ДШИ-2026-0001 · 14:00–15:00
+        </div>
+      </div>
+    </div>
+
+    {{ stave_divider() }}
+
+    {# Палитра #}
+    <h2>Цветовые токены</h2>
+    <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(155px, 1fr)); gap:var(--space-3); margin-bottom:var(--space-7);">
+      {% set swatches = [
+        ('Кремовая бумага', '#F6F0E4', '#1B1A17', 'Фон страниц'),
+        ('Слоновая кость', '#FBF8F1', '#1B1A17', 'Поверхность'),
+        ('Тёплый графит', '#1B1A17', '#FBF8F1', 'Текст · 15.3:1'),
+        ('Бордо', '#6E1F2E', '#FBF8F1', 'Основной · 10.4:1'),
+        ('Ночной синий', '#1F2A44', '#FBF8F1', 'Институт · 13.4:1'),
+        ('Латунь', '#B08A3E', '#1B1A17', 'Нотный стан'),
+        ('Ошибка', '#B3261E', '#FFFFFF', 'Валидация · 6.2:1'),
+        ('Успех', '#245A3D', '#FFFFFF', 'Зачислен · 7.6:1')
+      ] %}
+      {% for name, hex, fg, role in swatches %}
+        <div style="border:1px solid var(--border-subtle); border-radius:var(--radius-card); overflow:hidden; background:var(--bg-surface);">
+          <div style="height:4.2rem; background:{{ hex }}; color:{{ fg }}; padding:0.6rem; display:flex; align-items:flex-end;">
+            <span class="mono text-xs">{{ hex }}</span>
+          </div>
+          <div style="padding:0.6rem 0.75rem;">
+            <div style="font-weight:600; font-size:var(--text-sm);">{{ name }}</div>
+            <div class="text-xs text-muted">{{ role }}</div>
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+
+    {# Кнопки и статусы #}
+    <div style="display:grid; grid-template-columns: 1fr 1.2fr; gap:var(--space-6); margin-bottom:var(--space-7);" class="uikit-split">
+      <div class="panel">
+        <h3>Кнопки и действия</h3>
+        <div style="display:flex; flex-wrap:wrap; gap:var(--space-3); margin-bottom:var(--space-4);">
+          <button type="button" class="btn btn--primary">Подать заявку</button>
+          <button type="button" class="btn btn--secondary">Панель комиссии</button>
+          <button type="button" class="btn btn--outline">Все отделения</button>
+          <button type="button" class="btn btn--ghost">Отмена</button>
+          <button type="button" class="btn btn--danger">Отозвать</button>
+          <button type="button" class="btn btn--primary" disabled><span class="spinner" aria-hidden="true"></span> Загрузка</button>
+        </div>
+        <button type="button" class="btn btn--outline btn--sm" data-open-dialog="demo-confirm-dialog">
+          Открыть нативный &lt;dialog&gt;
+        </button>
+      </div>
+
+      <div class="panel">
+        <h3>Статусы заявки (цвет + иконка + подпись)</h3>
+        <div style="display:flex; flex-wrap:wrap; gap:var(--space-2);">
+          {{ status_badge('draft') }}
+          {{ status_badge('submitted') }}
+          {{ status_badge('under_review') }}
+          {{ status_badge('docs_needed') }}
+          {{ status_badge('audition_scheduled') }}
+          {{ status_badge('audition_passed') }}
+          {{ status_badge('no_show') }}
+          {{ status_badge('enrolled') }}
+          {{ status_badge('rejected') }}
+          {{ status_badge('withdrawn') }}
+        </div>
+      </div>
+    </div>
+
+    {# Мастер 4 шагов на нотном стане #}
+    <h2>Мастер подачи заявки на нотном стане</h2>
+    <div class="panel" style="margin-bottom:var(--space-7);">
+      {{ wizard_stepper(2) }}
+      <p class="text-sm text-muted" style="margin:0;">
+        Шаг 2 из 4: выбор образовательной программы с автоматической проверкой возраста ребёнка на 1 сентября.
+      </p>
+    </div>
+
+    {# Интерактивная проверка масок и клиентской валидации #}
+    <h2>Проверка масок ввода и доступной валидации</h2>
+    <div class="panel" style="margin-bottom:var(--space-7);">
+      <form class="form-stack" novalidate onsubmit="event.preventDefault(); this.reportValidity();">
+        <div class="form-row">
+          <div class="field">
+            <label class="field__label" for="demo-phone">Телефон родителя <span class="field__req">*</span></label>
+            <span class="field__hint" id="demo-phone-hint">Маска +7 (___) ___-__-__. Можно вставить 8…, 7… или +7…</span>
+            <input
+              class="input mono"
+              id="demo-phone"
+              type="tel"
+              required
+              placeholder="+7 (927) 000-00-00"
+              data-mask="phone"
+              aria-describedby="demo-phone-hint"
+              data-error="demo-phone-err"
+            >
+            <div id="demo-phone-err" class="field__error">Введите корректный российский номер телефона.</div>
+          </div>
+
+          <div class="field">
+            <label class="field__label" for="demo-fio">Фамилия (кириллица) <span class="field__req">*</span></label>
+            <span class="field__hint" id="demo-fio-hint">Автоматическая заглавная буква, 2–40 символов</span>
+            <input
+              class="input"
+              id="demo-fio"
+              type="text"
+              required
+              placeholder="Иванова"
+              data-validate="fio"
+              aria-describedby="demo-fio-hint"
+              data-error="demo-fio-err"
+            >
+            <div id="demo-fio-err" class="field__error">Только русские буквы, дефис или апостроф.</div>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="field">
+            <label class="field__label" for="demo-cert-s">Серия свидетельства о рождении</label>
+            <span class="field__hint" id="demo-cert-hint">Римские цифры и 2 русские буквы, например IV-СД</span>
+            <input
+              class="input mono"
+              id="demo-cert-s"
+              type="text"
+              placeholder="IV-СД"
+              data-mask="birth-cert-series"
+              aria-describedby="demo-cert-hint"
+              data-error="demo-cert-err"
+            >
+            <div id="demo-cert-err" class="field__error">Формат серии: IV-СД.</div>
+          </div>
+
+          <div class="field">
+            <label class="field__label" for="demo-snils">СНИЛС (с контрольной суммой)</label>
+            <span class="field__hint" id="demo-snils-hint">Например, валидный тестовый: 112-233-445 95</span>
+            <input
+              class="input mono"
+              id="demo-snils"
+              type="text"
+              placeholder="112-233-445 95"
+              data-mask="snils"
+              aria-describedby="demo-snils-hint"
+              data-error="demo-snils-err"
+            >
+            <div id="demo-snils-err" class="field__error">Неверная контрольная сумма СНИЛС.</div>
+          </div>
+        </div>
+
+        <div class="field" style="max-width:26rem;">
+          <label class="field__label" for="demo-pwd">Пароль (индикатор силы)</label>
+          <span class="field__hint" id="demo-pwd-hint">От 8 символов, хотя бы одна буква и цифра</span>
+          <input
+            class="input"
+            id="demo-pwd"
+            type="password"
+            minlength="8"
+            data-password-meter="demo-pwd-meter"
+            aria-describedby="demo-pwd-hint"
+            data-error="demo-pwd-err"
+          >
+          <div id="demo-pwd-meter" class="pwd-meter" data-level="0">
+            <div class="pwd-meter__bars">
+              <div class="pwd-meter__seg"></div>
+              <div class="pwd-meter__seg"></div>
+              <div class="pwd-meter__seg"></div>
+            </div>
+            <div class="pwd-meter__text">Минимум 8 символов, буква и цифра</div>
+          </div>
+          <div id="demo-pwd-err" class="field__error">Пароль должен быть не короче 8 символов.</div>
+        </div>
+
+        <div>
+          <button type="submit" class="btn btn--primary">Проверить валидацию</button>
+        </div>
+      </form>
+    </div>
+
+    {# Адаптивная таблица (на мобильных складывается в карточки через @container) #}
+    <h2>Адаптивная таблица (пример очереди заявок)</h2>
+    <div tabindex="0" role="region" aria-labelledby="demo-tbl-cap" class="table-wrap" style="margin-bottom:var(--space-7);">
+      <table class="data-table data-table--stack">
+        <caption id="demo-tbl-cap">Демонстрационная очередь заявок приёмной кампании 2026/2027</caption>
+        <thead>
+          <tr>
+            <th>Номер</th>
+            <th>Поступающий</th>
+            <th>Программа</th>
+            <th>Статус</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td data-label="Номер" class="mono">ДШИ-2026-0001</td>
+            <td data-label="Поступающий">Иванова Софья Алексеевна</td>
+            <td data-label="Программа">Фортепиано (8 лет)</td>
+            <td data-label="Статус">{{ status_badge('audition_scheduled') }}</td>
+          </tr>
+          <tr>
+            <td data-label="Номер" class="mono">ДШИ-2026-0002</td>
+            <td data-label="Поступающий">Иванов Артём Алексеевич</td>
+            <td data-label="Программа">Народные инструменты (5 лет)</td>
+            <td data-label="Статус">{{ status_badge('under_review') }}</td>
+          </tr>
+          <tr>
+            <td data-label="Номер" class="mono">ДШИ-2026-0003</td>
+            <td data-label="Поступающий">Смирнова Варвара Андреевна</td>
+            <td data-label="Программа">Живопись (8 лет)</td>
+            <td data-label="Статус">{{ status_badge('submitted') }}</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    {# Состояния интерфейса #}
+    <h2>Состояния: уведомления и пустой экран</h2>
+    {{ alert_box('success', 'Заявка зарегистрирована', 'Номер ДШИ-2026-0001 закреплён в системе, копия отправлена в журнал писем.') }}
+    {{ alert_box('warning', 'До прослушивания меньше 24 часов', 'Онлайн-перенос закрыт. Позвоните в учебную часть: +7 (84545) 4-14-89.') }}
+    {{ alert_box('error', 'Все места в слоте заняты', 'Выберите другое свободное время прослушивания.') }}
+    {{ empty_state('calendar', 'Заявок пока нет', 'Добавьте профиль ребёнка и выберите образовательную программу, чтобы записаться на вступительное прослушивание.', '/auth/register', 'Подать первую заявку') }}
+  </div>
+</section>
+
+<dialog id="demo-confirm-dialog" class="modal" closedby="any" aria-labelledby="demo-dlg-title">
+  <div class="modal__header">
+    <h1 id="demo-dlg-title" class="modal__title">Подтверждение действия</h1>
+    <form method="dialog">
+      <button type="submit" class="icon-btn" aria-label="Закрыть окно">{{ icon('x', 'sm') }}</button>
+    </form>
+  </div>
+  <div class="modal__body">
+    <p style="margin:0;">
+      Модальное окно построено на нативном элементе <code>&lt;dialog&gt;</code>: управляет фокусом, закрывается клавишей Escape и не прокручивает фон.
+    </p>
+  </div>
+  <div class="modal__footer">
+    <form method="dialog" style="display:flex; gap:var(--space-3);">
+      <button type="submit" value="cancel" class="btn btn--ghost" autofocus>Отмена</button>
+      <button type="submit" value="confirm" class="btn btn--primary">Подтвердить</button>
+    </form>
+  </div>
+</dialog>
+
+<style>
+  @media (max-width: 860px) {
+    .uikit-hero, .uikit-split { grid-template-columns: 1fr !important; }
+  }
+</style>
+{% endblock %}

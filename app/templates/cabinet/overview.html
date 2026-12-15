@@ -1,0 +1,115 @@
+{% extends "cabinet/base_cabinet.html" %}
+{% from "macros/icons.html" import icon %}
+{% from "macros/ui.html" import status_badge, alert_box, empty_state %}
+
+{% block title %}Обзор — Личный кабинет — {{ site.school_short_name }}{% endblock %}
+{% block workspace_title %}Личный кабинет родителя{% endblock %}
+{% block workspace_actions %}
+  {% if active_intake %}
+    <a class="btn btn--primary btn--sm" href="/cabinet/apply">Подать заявку</a>
+  {% endif %}
+{% endblock %}
+
+{% block workspace_body %}
+  {% if welcome %}
+    {{ alert_box('success', 'Добро пожаловать в личный кабинет', 'Добавьте профиль ребёнка и выберите образовательную программу, чтобы записаться на прослушивание.') }}
+  {% endif %}
+
+  <div class="kpi-strip">
+    <div class="kpi-card">
+      <div class="kpi-card__label">Детей в профиле</div>
+      <div class="kpi-card__value">{{ children | length }}</div>
+      <div class="kpi-card__sub"><a href="/cabinet/children">Управлять профилями</a></div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-card__label">Подано заявок</div>
+      <div class="kpi-card__value">{{ applications | length }}</div>
+      <div class="kpi-card__sub"><a href="/cabinet/applications">Открыть все заявки</a></div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-card__label">Непрочитанных уведомлений</div>
+      <div class="kpi-card__value">{{ unread_count }}</div>
+      <div class="kpi-card__sub"><a href="/cabinet/notifications">Перейти к уведомлениям</a></div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-card__label">Приёмная кампания</div>
+      <div class="kpi-card__value" style="font-size:1.15rem; font-family:var(--font-sans);">
+        {{ 'Открыта' if active_intake else 'Закрыта' }}
+      </div>
+      <div class="kpi-card__sub">
+        {% if active_intake %}до {{ active_intake.end_date | ru_short_date }}{% else %}вне периода набора{% endif %}
+      </div>
+    </div>
+  </div>
+
+  {% if next_audition %}
+    {% set dt, app_a, book = next_audition %}
+    <div class="panel" style="margin-bottom:var(--space-5); border-inline-start:4px solid var(--color-accent);">
+      <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:var(--space-3);">
+        <div>
+          <div class="text-xs text-muted">Ближайшее прослушивание</div>
+          <h2 style="font-size:var(--text-xl); margin:0.2rem 0;">
+            {{ book.slot.slot_date | ru_date }}, {{ book.slot.start_time.strftime('%H:%M') }}–{{ book.slot.end_time.strftime('%H:%M') }} · {{ book.slot.room }}
+          </h2>
+          <p class="text-sm text-muted" style="margin:0;">
+            {{ app_a.child.full_name }} — «{{ app_a.program.name }}» (<span class="mono">{{ app_a.number }}</span>)
+          </p>
+        </div>
+        <a class="btn btn--outline btn--sm" href="/cabinet/applications/{{ app_a.id }}">Карточка заявки</a>
+      </div>
+    </div>
+  {% endif %}
+
+  <div style="display:grid; grid-template-columns:1.35fr 1fr; gap:var(--space-5);" class="cab-overview-grid">
+    <div class="panel">
+      <div style="display:flex; justify-content:space-between; align-items:baseline; margin-bottom:var(--space-4);">
+        <h2 style="font-size:var(--text-xl); margin:0;">Мои заявки</h2>
+        <a class="text-sm" href="/cabinet/applications">Все заявки</a>
+      </div>
+      {% if applications %}
+        <div tabindex="0" role="region" aria-label="Последние заявки" class="table-wrap">
+          <table class="data-table data-table--stack">
+            <thead>
+              <tr><th>Номер</th><th>Ребёнок и программа</th><th>Статус</th></tr>
+            </thead>
+            <tbody>
+              {% for a in applications[:5] %}
+                <tr>
+                  <td data-label="Номер" class="mono"><a href="/cabinet/applications/{{ a.id }}">{{ a.number }}</a></td>
+                  <td data-label="Ребёнок и программа">
+                    <strong>{{ a.child.full_name }}</strong>
+                    <div class="text-xs text-muted">{{ a.program.name }}</div>
+                  </td>
+                  <td data-label="Статус">{{ status_badge(a.status, a.status_label) }}</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        {{ empty_state('file-text', 'Заявок пока нет', 'Подайте заявку онлайн — это займёт 3 минуты.', '/cabinet/apply', 'Подать заявку') }}
+      {% endif %}
+    </div>
+
+    <div class="panel">
+      <div style="display:flex; justify-content:space-between; align-items:baseline; margin-bottom:var(--space-4);">
+        <h2 style="font-size:var(--text-xl); margin:0;">Уведомления</h2>
+        <a class="text-sm" href="/cabinet/notifications">Все</a>
+      </div>
+      {% if notifications %}
+        <ul class="timeline">
+          {% for n in notifications %}
+            <li class="timeline__item">
+              <div class="timeline__time">{{ n.created_at | ru_datetime }}</div>
+              <div style="font-weight:{{ '700' if not n.is_read else '500' }}; font-size:var(--text-sm);">{{ n.title }}</div>
+              <p class="text-xs text-muted" style="margin:0.15rem 0 0;">{{ n.body | truncate(120) }}</p>
+            </li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <p class="text-sm text-muted" style="margin:0;">Новых уведомлений пока нет.</p>
+      {% endif %}
+    </div>
+  </div>
+  <style>@media (max-width: 960px) { .cab-overview-grid { grid-template-columns: 1fr !important; } }</style>
+{% endblock %}

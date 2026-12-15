@@ -1,0 +1,117 @@
+{% extends "admin/base_admin.html" %}
+{% from "macros/icons.html" import icon %}
+{% from "macros/ui.html" import alert_box %}
+
+{% block title %}Наборы приёма — Панель администратора{% endblock %}
+{% block workspace_title %}Приёмные кампании (наборы){% endblock %}
+{% block workspace_subtitle %}
+  <p class="text-sm text-muted" style="margin:0.25rem 0 0;">
+    Управление периодами подачи заявок. Если закрыть все наборы, форма подачи заявки в кабинете родителя автоматически закроется.
+  </p>
+{% endblock %}
+{% block workspace_actions %}
+  <a class="btn btn--secondary btn--sm" href="/staff/slots">{{ icon('calendar', 'sm') }} Расписание слотов</a>
+{% endblock %}
+
+{% block workspace_body %}
+  {% if msg %}{{ alert_box('success', msg) }}{% endif %}
+  {% if err %}{{ alert_box('error', 'Ошибка сохранения', err) }}{% endif %}
+
+  <details class="panel" style="margin-bottom:var(--space-5);">
+    <summary style="cursor:pointer; font-weight:600; font-size:var(--text-md); display:flex; align-items:center; gap:0.5rem;">
+      {{ icon('calendar', 'sm') }} Создать новую приёмную кампанию
+    </summary>
+    <form method="post" action="/admin/intakes" class="form-stack" style="margin-top:var(--space-4);" data-guard-submit>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(13rem, 1fr)); gap:var(--space-3);">
+        <div class="field">
+          <label class="field__label" for="ni-title">Название кампании *</label>
+          <input class="input" id="ni-title" name="title" required minlength="4" maxlength="160" placeholder="Например: Дополнительный приём 2026/2027">
+        </div>
+        <div class="field">
+          <label class="field__label" for="ni-year">Учебный год *</label>
+          <input class="input mono" id="ni-year" name="academic_year" required minlength="4" maxlength="20" value="2027/2028">
+        </div>
+        <div class="field">
+          <label class="field__label" for="ni-start">Начало приёма *</label>
+          <input class="input mono" id="ni-start" name="start_date" type="date" value="{{ today_iso }}" required>
+        </div>
+        <div class="field">
+          <label class="field__label" for="ni-end">Окончание приёма *</label>
+          <input class="input mono" id="ni-end" name="end_date" type="date" value="{{ today_iso }}" required>
+        </div>
+        <div class="field">
+          <label class="field__label" for="ni-cut">Дата расчёта возраста (1 сентября) *</label>
+          <input class="input mono" id="ni-cut" name="age_cutoff_date" type="date" value="2027-09-01" required>
+        </div>
+      </div>
+      <div class="field">
+        <label class="field__label" for="ni-notes">Примечание к правилам набора</label>
+        <textarea class="textarea" id="ni-notes" name="notes" rows="2"></textarea>
+      </div>
+      <label class="checkbox-field">
+        <input type="checkbox" name="is_open" value="1">
+        <span>Открыть приём заявок сразу после создания</span>
+      </label>
+      <div>
+        <button type="submit" class="btn btn--primary btn--sm" data-busy-text="Создаём…">Создать набор</button>
+      </div>
+    </form>
+  </details>
+
+  <div class="form-stack">
+    {% for it in intakes %}
+      <article class="panel">
+        <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:flex-start; gap:var(--space-3); margin-bottom:var(--space-3);">
+          <div>
+            <div style="display:flex; flex-wrap:wrap; align-items:center; gap:var(--space-2);">
+              <h2 style="font-size:var(--text-xl); margin:0;">{{ it.title }}</h2>
+              <span class="badge badge--neutral mono">{{ it.academic_year }}</span>
+              {% if it.is_open %}
+                <span class="badge badge--success">Приём открыт</span>
+              {% else %}
+                <span class="badge badge--warning">Приём закрыт</span>
+              {% endif %}
+            </div>
+            <div class="text-xs text-muted" style="margin-top:0.25rem;">
+              Заявок в наборе: <strong class="mono">{{ it.applications | length }}</strong> ·
+              Слотов прослушиваний: <strong class="mono">{{ it.slots | length }}</strong>
+            </div>
+          </div>
+
+          <form method="post" action="/admin/intakes/{{ it.id }}/toggle">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <button type="submit" class="btn {{ 'btn--danger' if it.is_open else 'btn--primary' }} btn--sm">
+              {{ 'Закрыть приём' if it.is_open else 'Открыть приём' }}
+            </button>
+          </form>
+        </div>
+
+        <form method="post" action="/admin/intakes/{{ it.id }}/dates" class="form-stack" style="padding-top:var(--space-3); border-top:1px solid var(--border-subtle);">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(11rem, 1fr)); gap:var(--space-3);">
+            <div class="field">
+              <label class="field__label" for="sd-{{ it.id }}">Дата начала</label>
+              <input class="input mono" id="sd-{{ it.id }}" name="start_date" type="date" value="{{ it.start_date.isoformat() }}" required>
+            </div>
+            <div class="field">
+              <label class="field__label" for="ed-{{ it.id }}">Дата окончания</label>
+              <input class="input mono" id="ed-{{ it.id }}" name="end_date" type="date" value="{{ it.end_date.isoformat() }}" required>
+            </div>
+            <div class="field">
+              <label class="field__label" for="cd-{{ it.id }}">Отсечка возраста</label>
+              <input class="input mono" id="cd-{{ it.id }}" name="age_cutoff_date" type="date" value="{{ it.age_cutoff_date.isoformat() }}" required>
+            </div>
+          </div>
+          <div class="field">
+            <label class="field__label" for="nt-{{ it.id }}">Примечание</label>
+            <input class="input" id="nt-{{ it.id }}" name="notes" value="{{ it.notes or '' }}">
+          </div>
+          <div>
+            <button type="submit" class="btn btn--secondary btn--sm">Сохранить сроки</button>
+          </div>
+        </form>
+      </article>
+    {% endfor %}
+  </div>
+{% endblock %}

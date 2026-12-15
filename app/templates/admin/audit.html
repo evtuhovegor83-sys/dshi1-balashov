@@ -1,0 +1,102 @@
+{% extends "admin/base_admin.html" %}
+{% from "macros/icons.html" import icon %}
+{% from "macros/ui.html" import empty_state %}
+
+{% block title %}Журнал действий — Панель администратора{% endblock %}
+{% block workspace_title %}Журнал действий (audit log){% endblock %}
+{% block workspace_subtitle %}
+  <p class="text-sm text-muted" style="margin:0.25rem 0 0;">
+    Полная история критичных операций с фиксацией автора, роли, времени, IP и снимков «до / после».
+  </p>
+{% endblock %}
+{% block workspace_actions %}
+  <div style="display:flex; flex-wrap:wrap; gap:0.5rem;">
+    <a class="btn btn--secondary btn--sm" href="/admin/export/audit.csv">{{ icon('download', 'sm') }} Журнал CSV</a>
+    <a class="btn btn--ghost btn--sm" href="/admin/export/applications.csv">{{ icon('download', 'sm') }} Заявки CSV</a>
+  </div>
+{% endblock %}
+
+{% block workspace_body %}
+  <form method="get" action="/admin/audit" class="filter-bar" aria-label="Фильтр журнала аудита">
+    <div class="field" style="flex:1 1 11rem;">
+      <label class="field__label" for="aa-ent">Объект</label>
+      <select class="select" id="aa-ent" name="entity_type">
+        <option value="">Все объекты</option>
+        {% for k, lbl in entity_type_labels.items() %}
+          <option value="{{ k }}" {% if filters.entity_type == k %}selected{% endif %}>{{ lbl }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="field" style="flex:1 1 11rem;">
+      <label class="field__label" for="aa-role">Роль автора</label>
+      <select class="select" id="aa-role" name="actor_role">
+        <option value="">Любая роль</option>
+        {% for rk, rlbl in role_labels.items() %}
+          <option value="{{ rk }}" {% if filters.actor_role == rk %}selected{% endif %}>{{ rlbl }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="field" style="flex:1.4 1 14rem;">
+      <label class="field__label" for="aa-q">Поиск</label>
+      <input class="input" id="aa-q" name="q" type="search" value="{{ filters.q }}" placeholder="Номер заявки, действие или фамилия">
+    </div>
+    <div style="display:flex; gap:0.5rem;">
+      <button type="submit" class="btn btn--primary btn--sm">{{ icon('search', 'sm') }} Найти</button>
+      {% if filters.entity_type or filters.actor_role or filters.q %}
+        <a class="btn btn--ghost btn--sm" href="/admin/audit">Сбросить</a>
+      {% endif %}
+    </div>
+  </form>
+
+  <div class="panel">
+    {% if logs %}
+      <div class="table-wrap">
+        <table class="data-table data-table--stack">
+          <thead>
+            <tr>
+              <th>Время</th>
+              <th>Автор</th>
+              <th>Объект</th>
+              <th>Событие и изменения (до / после)</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for ev in logs %}
+              <tr>
+                <td data-label="Время" class="mono text-xs">
+                  <div>{{ ev.created_at | ru_datetime }}</div>
+                  {% if ev.ip_address %}<div class="text-muted">{{ ev.ip_address }}</div>{% endif %}
+                </td>
+                <td data-label="Автор">
+                  <div class="text-sm" style="font-weight:500;">{{ ev.actor.full_name if ev.actor else 'Система' }}</div>
+                  <div class="text-xs text-muted">{{ role_labels.get(ev.actor_role, ev.actor_role) }}</div>
+                </td>
+                <td data-label="Объект">
+                  <span class="badge badge--neutral">{{ entity_type_labels.get(ev.entity_type, ev.entity_type) }}</span>
+                  {% if ev.entity_id %}<div class="mono text-xs text-muted" style="margin-top:0.2rem;">#{{ ev.entity_id }}</div>{% endif %}
+                </td>
+                <td data-label="Событие">
+                  <div class="text-sm">{{ ev.summary }}</div>
+                  <div class="mono text-xs text-muted">{{ ev.action }}</div>
+                  {% if ev.before_json or ev.after_json %}
+                    <details style="margin-top:0.3rem;">
+                      <summary class="text-xs" style="cursor:pointer; color:var(--color-primary);">Детали «до / после»</summary>
+                      {% if ev.before_json %}
+                        <pre class="json-diff">До: {{ ev.before_json }}</pre>
+                      {% endif %}
+                      {% if ev.after_json %}
+                        <pre class="json-diff">После: {{ ev.after_json }}</pre>
+                      {% endif %}
+                    </details>
+                  {% endif %}
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      {{ empty_state('shield', 'Записей аудита не найдено', 'По выбранному фильтру событий нет.', '/admin/audit', 'Сбросить фильтры') }}
+    {% endif %}
+  </div>
+{% endblock %}

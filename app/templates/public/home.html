@@ -1,0 +1,217 @@
+{% extends "base.html" %}
+{% from "macros/icons.html" import icon %}
+{% from "macros/ui.html" import stave_divider, wizard_stepper %}
+
+{% block title %}{{ site.school_short_name }} — официальный портал и онлайн-приём{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="/static/css/public.css">{% endblock %}
+
+{% block content %}
+{# 1. Главный экран: асимметричная афиша с реальным фото здания школы #}
+<section class="hero">
+  <div class="container hero__grid">
+    <div>
+      <div class="hero__tag">
+        {{ icon('music', 'sm') }}
+        <span>Государственное учреждение дополнительного образования</span>
+      </div>
+      <h1 class="hero__title">Детская школа искусств № 1 города Балашова</h1>
+      <p class="lead">
+        Обучаем детей музыке, живописи, хореографии, вокалу, фольклору и театральному искусству с 1953 года. Подайте заявление и выберите время вступительного прослушивания онлайн — без очередей.
+      </p>
+
+      <div class="hero__actions">
+        {% if current_user %}
+          <a class="btn btn--primary" href="/cabinet/apply">Подать заявку онлайн</a>
+        {% else %}
+          <a class="btn btn--primary" href="/auth/register">Подать заявку онлайн</a>
+        {% endif %}
+        <a class="btn btn--outline" href="/admission">Как поступить</a>
+        <a class="btn btn--ghost" href="/departments">Все 10 отделений</a>
+      </div>
+
+      <div class="hero__intake-note">
+        {% if active_intake %}
+          <strong>Открыт приём:</strong> {{ active_intake.title }}
+          <span class="text-muted">({{ active_intake.start_date | ru_short_date }} — {{ active_intake.end_date | ru_short_date }}, квота {{ total_quota }} мест).</span>
+        {% else %}
+          <strong>Приёмная кампания завершена.</strong>
+          <span class="text-muted">Следите за датами нового набора в разделе <a href="/admission">«Поступающим»</a>.</span>
+        {% endif %}
+      </div>
+    </div>
+
+    <figure class="hero__frame" style="margin:0;">
+      <img
+        class="hero__photo"
+        src="/static/img/school_building.jpg"
+        alt="Здание Детской школы искусств № 1 на улице Пушкина, 88 в Балашове"
+        width="1024"
+        height="682"
+        fetchpriority="high"
+      >
+      <figcaption class="hero__caption">
+        <span>г. Балашов, ул. Пушкина, д. 88</span>
+        <span class="mono">32 класса · зал на 174 места</span>
+      </figcaption>
+    </figure>
+  </div>
+</section>
+
+{# 2. Полноширинная полоса реальных фактов школы #}
+<section class="facts-band" aria-label="Школа в цифрах">
+  <div class="container facts-grid">
+    <div class="fact-item">
+      <div class="fact-item__num">1953</div>
+      <div class="fact-item__label">Год основания</div>
+      <div class="fact-item__sub">Более 4 000 выпускников за 73 года</div>
+    </div>
+    <div class="fact-item">
+      <div class="fact-item__num">10</div>
+      <div class="fact-item__label">Отделений искусства</div>
+      <div class="fact-item__sub">Предпрофессиональные и общеразвивающие программы</div>
+    </div>
+    <div class="fact-item">
+      <div class="fact-item__num">677</div>
+      <div class="fact-item__label">Обучающихся</div>
+      <div class="fact-item__sub">624 бюджетных места по госзаданию области</div>
+    </div>
+    <div class="fact-item">
+      <div class="fact-item__num">24 700</div>
+      <div class="fact-item__label">Нот и книг в библиотеке</div>
+      <div class="fact-item__sub">Капитальный ремонт и новый рояль в 2022 г.</div>
+    </div>
+  </div>
+</section>
+
+{# 3. Реестр 10 отделений (консерваторский проспект в 2 колонки, без 3-карточного шаблона) #}
+<section class="section">
+  <div class="container">
+    <div class="section-head">
+      <div>
+        <h2>Десять отделений школы</h2>
+        <p class="text-muted" style="margin:0;">Выберите направление, чтобы посмотреть программы, требования к прослушиванию и свободные слоты.</p>
+      </div>
+      <a class="btn btn--outline btn--sm" href="/departments">Фильтр программ</a>
+    </div>
+
+    <div class="dept-roster">
+      {% for dept in departments %}
+        <a class="dept-row" href="/departments/{{ dept.slug }}">
+          <div>
+            <div class="dept-row__top">
+              <span class="dept-row__num">{{ '%02d' | format(loop.index) }}</span>
+              <span class="text-xs text-muted">Зав. {{ dept.head_name }}</span>
+            </div>
+            <div class="dept-row__name">{{ dept.name }}</div>
+            <p class="text-sm text-muted" style="margin:0;">{{ dept.description | truncate(135) }}</p>
+          </div>
+          <div class="dept-row__meta">
+            {% set active_progs = dept.programs | selectattr('is_active') | list %}
+            <span class="badge badge--neutral">Программ: {{ active_progs | length }}</span>
+            {% if active_progs %}
+              {% set durs = active_progs | map(attribute='duration_years') | unique | sort | list %}
+              <span class="badge badge--accent">Срок: {{ durs | join(' / ') }} л.</span>
+            {% endif %}
+          </div>
+        </a>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+{# 4. Концертная афиша (строки филармонической программы на светлой поверхности) #}
+<section class="section section--surface">
+  <div class="container container--narrow">
+    <div class="section-head">
+      <div>
+        <h2>Афиша концертов и встреч</h2>
+        <p class="text-muted" style="margin:0;">Концертный зал школы на ул. Пушкина, д. 88 (174 места).</p>
+      </div>
+      <a class="btn btn--outline btn--sm" href="/events">Вся афиша</a>
+    </div>
+
+    <div class="playbill-list">
+      {% for ev in events %}
+        <article class="playbill-item">
+          <div class="playbill-date">
+            <div class="playbill-date__day">{{ ev.event_date.day }}</div>
+            <div class="playbill-date__month">{{ (ev.event_date | ru_date).split(' ')[1] }}</div>
+            <div class="playbill-date__time">{{ ev.event_date.strftime('%H:%M') }}</div>
+          </div>
+          <div>
+            <div style="display:flex; flex-wrap:wrap; gap:0.4rem; margin-bottom:0.35rem;">
+              {% if ev.is_free %}
+                <span class="badge badge--success">Вход свободный</span>
+              {% endif %}
+              {% if ev.pushkin_card %}
+                <span class="badge badge--info">Пушкинская карта</span>
+              {% endif %}
+              {% if ev.department %}
+                <span class="badge badge--neutral">{{ ev.department.short_name }}</span>
+              {% endif %}
+            </div>
+            <h3 style="margin-bottom:0.3rem;">{{ ev.title }}</h3>
+            <p class="text-sm text-muted" style="margin:0 0 0.25rem;">{{ ev.description }}</p>
+            <div class="text-xs text-muted">{{ icon('map-pin', 'sm') }} {{ ev.location }}</div>
+          </div>
+          {% if ev.image_path %}
+            <img class="playbill-poster" src="{{ ev.image_path }}" alt="" width="88" height="112">
+          {% endif %}
+        </article>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+{# 5. Новости школы (асимметричный лид + колонка заголовков) #}
+<section class="section">
+  <div class="container">
+    <div class="section-head">
+      <div>
+        <h2>Новости школы</h2>
+        <p class="text-muted" style="margin:0;">Конкурсы, творческие вечера и учебная жизнь отделений.</p>
+      </div>
+      <a class="btn btn--outline btn--sm" href="/news">Архив новостей</a>
+    </div>
+
+    {% if news_lead %}
+      <div class="news-editorial">
+        <article class="news-lead">
+          {% if news_lead.image_path %}
+            <img class="news-lead__img" src="{{ news_lead.image_path }}" alt="{{ news_lead.title }}" width="640" height="420">
+          {% endif %}
+          <div class="news-lead__body">
+            <div class="mono text-xs text-muted" style="margin-bottom:0.4rem;">{{ news_lead.published_at | ru_date }}</div>
+            <h3><a href="/news/{{ news_lead.slug }}" style="color:var(--text-primary); text-decoration:none;">{{ news_lead.title }}</a></h3>
+            <p class="text-sm text-muted">{{ news_lead.summary }}</p>
+            <a class="btn btn--ghost btn--sm" href="/news/{{ news_lead.slug }}">Читать полностью</a>
+          </div>
+        </article>
+
+        <div class="news-feed">
+          {% for item in news_rest %}
+            <article class="news-feed__item">
+              <div class="mono text-xs text-muted">{{ item.published_at | ru_date }}</div>
+              <h3><a href="/news/{{ item.slug }}">{{ item.title }}</a></h3>
+              <p class="text-sm text-muted" style="margin:0;">{{ item.summary }}</p>
+            </article>
+          {% endfor %}
+        </div>
+      </div>
+    {% endif %}
+  </div>
+</section>
+
+{# 6. Сквозной процесс онлайн-приёма #}
+<section class="section section--surface">
+  <div class="container container--narrow">
+    <h2>Онлайн-запись на вступительное прослушивание</h2>
+    <p class="text-muted">Четыре понятных шага от регистрации родителя до приказа о зачислении в учебную группу:</p>
+    {{ wizard_stepper(1) }}
+    <div style="display:flex; flex-wrap:wrap; gap:var(--space-3); align-items:center;">
+      <a class="btn btn--primary" href="{{ '/cabinet/apply' if current_user else '/auth/register' }}">Начать подачу заявки</a>
+      <a class="btn btn--ghost" href="/admission">Список документов и возрастные требования</a>
+    </div>
+  </div>
+</section>
+{% endblock %}

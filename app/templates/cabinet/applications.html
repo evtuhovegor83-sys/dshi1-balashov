@@ -1,0 +1,62 @@
+{% extends "cabinet/base_cabinet.html" %}
+{% from "macros/ui.html" import status_badge, empty_state %}
+
+{% block title %}Мои заявки — Кабинет родителя — {{ site.school_short_name }}{% endblock %}
+{% block workspace_title %}Мои заявки{% endblock %}
+{% block workspace_actions %}
+  {% if active_intake %}
+    <a class="btn btn--primary btn--sm" href="/cabinet/apply">Новая заявка</a>
+  {% endif %}
+{% endblock %}
+
+{% block workspace_body %}
+  {% if applications %}
+    <div tabindex="0" role="region" aria-label="Таблица моих заявок" class="table-wrap">
+      <table class="data-table data-table--stack">
+        <thead>
+          <tr>
+            <th>Номер</th>
+            <th>Ребёнок</th>
+            <th>Программа</th>
+            <th>Прослушивание</th>
+            <th>Статус</th>
+            <th>Действие</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for a in applications %}
+            {% set ab = a.active_booking %}
+            <tr>
+              <td data-label="Номер" class="mono"><strong>{{ a.number }}</strong></td>
+              <td data-label="Ребёнок">{{ a.child.full_name }}</td>
+              <td data-label="Программа">
+                {{ a.program.name }}
+                <div class="text-xs text-muted">{{ a.program.department.short_name }}</div>
+              </td>
+              <td data-label="Прослушивание" class="mono text-xs">
+                {% if ab and ab.slot %}
+                  {{ ab.slot.slot_date | ru_short_date }} {{ ab.slot.start_time.strftime('%H:%M') }}<br>
+                  <span class="text-muted">{{ ab.slot.room }}</span>
+                {% elif a.enrollment %}
+                  Группа {{ a.enrollment.group.name }}
+                {% else %}
+                  —
+                {% endif %}
+              </td>
+              <td data-label="Статус">{{ status_badge(a.status, a.status_label) }}</td>
+              <td data-label="Действие">
+                {% if a.status == 'draft' %}
+                  <a class="btn btn--primary btn--sm" href="/cabinet/applications/{{ a.id }}/wizard/slot">Продолжить</a>
+                {% else %}
+                  <a class="btn btn--outline btn--sm" href="/cabinet/applications/{{ a.id }}">Открыть</a>
+                {% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    {{ empty_state('file-text', 'Заявок пока нет', 'Начните с выбора профиля ребёнка и образовательной программы.', '/cabinet/apply', 'Подать заявку') }}
+  {% endif %}
+{% endblock %}

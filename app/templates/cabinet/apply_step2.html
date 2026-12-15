@@ -1,0 +1,88 @@
+{% extends "cabinet/base_cabinet.html" %}
+{% from "macros/icons.html" import icon %}
+{% from "macros/ui.html" import wizard_stepper, error_summary %}
+
+{% block title %}Новая заявка: шаг 2 из 4 — {{ site.school_short_name }}{% endblock %}
+{% block workspace_title %}Выбор программы обучения{% endblock %}
+{% block workspace_subtitle %}
+  <p class="text-sm text-muted" style="margin:0.2rem 0 0;">
+    Поступающий: <strong>{{ child.full_name }}</strong> · возраст на {{ intake.age_cutoff_date | ru_short_date }}: <strong>{{ age_years }} л. {{ age_rem }} мес.</strong>
+  </p>
+{% endblock %}
+
+{% block workspace_body %}
+  <div class="panel">
+    {{ wizard_stepper(2) }}
+    {{ error_summary(errors) }}
+
+    <form method="post" action="/cabinet/apply/draft" class="form-stack" data-guard-submit="1" novalidate>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <input type="hidden" name="child_id" value="{{ child.id }}">
+
+      <fieldset style="border:0; padding:0; margin:0;">
+        <legend class="field__label" style="margin-bottom:var(--space-3);">Выберите программу (подходящие по возрасту отмечены зелёным) <span class="field__req">*</span></legend>
+        <div style="display:grid; gap:var(--space-4);">
+          {% for block in dept_programs %}
+            <div style="border:1px solid var(--border-subtle); border-radius:var(--radius-control); padding:var(--space-4); background:var(--bg-page);">
+              <h3 style="font-size:var(--text-lg); margin:0 0 var(--space-3);">{{ block.department.name }}</h3>
+              <div style="display:grid; gap:var(--space-2);">
+                {% for row in block.programs %}
+                  {% set p = row.program %}
+                  <label
+                    style="display:flex; align-items:flex-start; gap:var(--space-3); padding:var(--space-3); background:var(--bg-surface); border:1px solid {{ 'var(--border-subtle)' if row.eligible else 'var(--border-subtle)' }}; border-radius:var(--radius-control); cursor:{{ 'pointer' if row.eligible else 'not-allowed' }}; opacity:{{ '1' if row.eligible else '0.62' }};"
+                  >
+                    <input
+                      type="radio"
+                      name="program_id"
+                      value="{{ p.id }}"
+                      required
+                      {% if selected_program_id == p.id and row.eligible %}checked{% endif %}
+                      {% if not row.eligible %}disabled{% endif %}
+                      style="margin-top:0.25rem; accent-color:var(--color-primary);"
+                    >
+                    <div style="flex:1;">
+                      <div style="display:flex; flex-wrap:wrap; align-items:center; gap:0.4rem;">
+                        <strong>{{ p.name }}</strong>
+                        <span class="badge {{ 'badge--success' if p.funding_type == 'budget' else 'badge--accent' }}">{{ p.funding_label }}</span>
+                        <span class="badge {{ 'badge--success' if row.eligible else 'badge--neutral' }}">
+                          {{ 'Подходит по возрасту' if row.eligible else 'Возраст: ' ~ p.age_range_label }}
+                        </span>
+                      </div>
+                      <div class="text-xs text-muted" style="margin-top:0.2rem;">
+                        {{ p.type_label }} · срок {{ p.duration_years }} л. · квота {{ p.quota_places }} мест
+                        {% if p.instruments %} · инструменты: {{ p.instruments }}{% endif %}
+                      </div>
+                      {% if p.requires_medical_cert %}
+                        <div class="text-xs" style="color:var(--status-warning); font-weight:600; margin-top:0.15rem;">
+                          Потребуется медицинская справка от педиатра
+                        </div>
+                      {% endif %}
+                    </div>
+                  </label>
+                {% endfor %}
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+      </fieldset>
+
+      <div class="form-row">
+        <div class="field">
+          <label class="field__label" for="field-instrument_choice">Желаемый инструмент / направление (если применимо)</label>
+          <span class="field__hint" id="hint-instr">Например: гитара, баян, флейта, академический вокал</span>
+          <input class="input" id="field-instrument_choice" name="instrument_choice" type="text" value="{{ form_data.get('instrument_choice', '') }}" aria-describedby="hint-instr" placeholder="Укажите инструмент при необходимости">
+        </div>
+        <div class="field">
+          <label class="field__label" for="field-parent_comment">Комментарий для комиссии (необязательно)</label>
+          <span class="field__hint" id="hint-comm">Опыт занятий, пожелания по смене</span>
+          <input class="input" id="field-parent_comment" name="parent_comment" type="text" value="{{ form_data.get('parent_comment', '') }}" aria-describedby="hint-comm" placeholder="Например: учится в 1-ю смену">
+        </div>
+      </div>
+
+      <div style="display:flex; flex-wrap:wrap; gap:var(--space-3);">
+        <button type="submit" class="btn btn--primary" data-busy-text="Создаём черновик…">Далее: выбор прослушивания</button>
+        <a class="btn btn--ghost" href="/cabinet/apply?step=1">{{ icon('arrow-left', 'sm') }} Сменить ребёнка</a>
+      </div>
+    </form>
+  </div>
+{% endblock %}

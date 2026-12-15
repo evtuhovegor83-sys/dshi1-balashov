@@ -1,0 +1,135 @@
+{% extends "admin/base_admin.html" %}
+{% from "macros/icons.html" import icon %}
+
+{% block title %}Дашборд — Панель администратора {{ site.school_short_name }}{% endblock %}
+{% block workspace_title %}Дашборд приёмной кампании{% endblock %}
+{% block workspace_subtitle %}
+  <p class="text-sm text-muted" style="margin:0.25rem 0 0;">
+    Сводная статистика по заявкам, отделениям, заполненности слотов и учебных групп.
+  </p>
+{% endblock %}
+{% block workspace_actions %}
+  <div style="display:flex; flex-wrap:wrap; gap:0.5rem;">
+    <a class="btn btn--secondary btn--sm" href="/admin/export/applications.csv">{{ icon('download', 'sm') }} Заявки CSV</a>
+    <a class="btn btn--ghost btn--sm" href="/admin/export/audit.csv">{{ icon('download', 'sm') }} Журнал CSV</a>
+  </div>
+{% endblock %}
+
+{% block workspace_body %}
+  <div class="kpi-strip">
+    <div class="kpi-card">
+      <div class="kpi-card__label">Заявок подано</div>
+      <div class="kpi-card__value">{{ kpi.total_apps }}</div>
+      <div class="kpi-card__sub">Новых в очереди: <span class="mono">{{ kpi.submitted_apps }}</span></div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-card__label">Конверсия в зачисление</div>
+      <div class="kpi-card__value">{{ kpi.conversion_pct }}%</div>
+      <div class="kpi-card__sub">Зачислено учащихся: <span class="mono">{{ kpi.enrolled_apps }}</span></div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-card__label">Заполненность слотов</div>
+      <div class="kpi-card__value">{{ kpi.slot_fill_pct }}%</div>
+      <div class="kpi-card__sub">Занято <span class="mono">{{ kpi.slot_booked }}</span> из <span class="mono">{{ kpi.slot_cap }}</span> мест</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-card__label">Пользователи и наборы</div>
+      <div class="kpi-card__value">{{ kpi.users_total }}</div>
+      <div class="kpi-card__sub">Сотрудников: <span class="mono">{{ kpi.staff_total }}</span> · открытых наборов: <span class="mono">{{ kpi.open_intakes }}</span></div>
+    </div>
+  </div>
+
+  {# Два графика рядом: по статусам и по отделениям #}
+  <div class="chart-grid">
+    <section class="panel" aria-labelledby="chart-status-title">
+      <h2 id="chart-status-title" style="font-size:var(--text-xl); margin-bottom:var(--space-4);">Заявки по статусам</h2>
+      <div class="bar-chart">
+        {% for row in status_bars %}
+          <div class="bar-row">
+            <div class="bar-row__head">
+              <span>{{ row.label }}</span>
+              <span class="mono text-xs"><strong>{{ row.count }}</strong> <span class="text-muted">({{ row.pct_of_total }}%)</span></span>
+            </div>
+            <div class="bar-track" role="progressbar" aria-label="{{ row.label }}: {{ row.count }}" aria-valuenow="{{ row.count }}" aria-valuemin="0" aria-valuemax="{{ kpi.total_apps or 1 }}">
+              {% if row.bar_pct > 0 %}
+                <div class="bar-fill bar-fill--{{ row.color }}" style="width:{{ row.bar_pct }}%;"></div>
+              {% endif %}
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+    </section>
+
+    <section class="panel" aria-labelledby="chart-dept-title">
+      <h2 id="chart-dept-title" style="font-size:var(--text-xl); margin-bottom:var(--space-4);">Заявки по отделениям</h2>
+      <div class="bar-chart">
+        {% for row in dept_stats %}
+          <div class="bar-row">
+            <div class="bar-row__head">
+              <span>{{ row.department.short_name }}</span>
+              <span class="mono text-xs"><strong>{{ row.apps }}</strong> <span class="text-muted">/ план {{ row.quota }} мест</span></span>
+            </div>
+            <div class="bar-track" role="progressbar" aria-label="{{ row.department.short_name }}: {{ row.apps }}" aria-valuenow="{{ row.apps }}" aria-valuemin="0" aria-valuemax="{{ row.quota or 1 }}">
+              {% if row.bar_pct > 0 %}
+                <div class="bar-fill" style="width:{{ row.bar_pct }}%;"></div>
+              {% endif %}
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+    </section>
+  </div>
+
+  {# Сводная таблица по отделениям: слоты и группы #}
+  <section class="panel" style="margin-bottom:var(--space-5);" aria-labelledby="dept-summary-title">
+    <h2 id="dept-summary-title" style="font-size:var(--text-xl); margin-bottom:var(--space-4);">Слоты прослушиваний и учебные группы по отделениям</h2>
+    <div class="table-wrap">
+      <table class="data-table data-table--stack">
+        <thead>
+          <tr>
+            <th>Отделение</th>
+            <th class="col-num">Заявки</th>
+            <th class="col-num">План приёма</th>
+            <th class="col-num">Слоты (занято / мест)</th>
+            <th class="col-num">Группы (зачислено / мест)</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in dept_stats %}
+            <tr>
+              <td data-label="Отделение"><strong>{{ row.department.name }}</strong></td>
+              <td data-label="Заявки" class="col-num mono">{{ row.apps }}</td>
+              <td data-label="План приёма" class="col-num mono">{{ row.quota }}</td>
+              <td data-label="Слоты" class="col-num mono">
+                {{ row.slot_booked }} / {{ row.slot_cap }}
+                <span class="text-xs text-muted">({{ row.slots_count }} шт.)</span>
+              </td>
+              <td data-label="Группы" class="col-num mono">{{ row.grp_enrolled }} / {{ row.grp_cap }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  {# Последние события аудита #}
+  <section class="panel" aria-labelledby="recent-audit-title">
+    <div style="display:flex; justify-content:space-between; align-items:center; gap:var(--space-3); margin-bottom:var(--space-3); flex-wrap:wrap;">
+      <h2 id="recent-audit-title" style="font-size:var(--text-xl); margin:0;">Последние события в системе</h2>
+      <a class="btn btn--ghost btn--sm" href="/admin/audit">Весь журнал</a>
+    </div>
+    {% if recent_audit %}
+      <ul class="timeline">
+        {% for ev in recent_audit %}
+          <li class="timeline__item">
+            <div class="timeline__time">{{ ev.created_at | ru_datetime }}</div>
+            <div class="text-sm">{{ ev.summary }}</div>
+            <div class="text-xs text-muted">{{ ev.actor.full_name if ev.actor else 'Система' }}</div>
+          </li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <p class="text-sm text-muted">События ещё не зафиксированы.</p>
+    {% endif %}
+  </section>
+{% endblock %}

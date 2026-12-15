@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% from "macros/icons.html" import icon %}
+{% from "macros/ui.html" import stave_divider %}
+
+{% block title %}{{ item.title }} — {{ site.school_short_name }}{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="/static/css/public.css">{% endblock %}
+
+{% block content %}
+<section class="section">
+  <div class="container">
+    <nav aria-label="Хлебные крошки">
+      <ol class="breadcrumbs">
+        <li><a href="/">Главная</a></li>
+        <li aria-hidden="true">{{ icon('chevron-right', 'sm') }}</li>
+        <li><a href="/news">Новости</a></li>
+        <li aria-hidden="true">{{ icon('chevron-right', 'sm') }}</li>
+        <li aria-current="page">{{ item.title | truncate(45) }}</li>
+      </ol>
+    </nav>
+
+    <div class="detail-split">
+      <article class="panel">
+        <div class="mono text-xs text-muted" style="margin-bottom:0.5rem;">{{ item.published_at | ru_date }}</div>
+        <h1>{{ item.title }}</h1>
+        <p class="lead">{{ item.summary }}</p>
+        {% if item.image_path %}
+          <figure style="margin:0 0 var(--space-5);">
+            <img src="{{ item.image_path }}" alt="{{ item.title }}" width="800" height="533" style="width:100%; max-height:28rem; object-fit:cover; border-radius:var(--radius-control);">
+          </figure>
+        {% endif %}
+        <div style="white-space:pre-line;">{{ item.body }}</div>
+        {{ stave_divider(compact=True) }}
+        <a class="btn btn--ghost btn--sm" href="/news">{{ icon('arrow-left', 'sm') }} Ко всем новостям</a>
+      </article>
+
+      <aside class="panel">
+        <h3>Другие новости</h3>
+        <div class="news-feed">
+          {% for r in recent %}
+            <div class="news-feed__item">
+              <div class="mono text-xs text-muted">{{ r.published_at | ru_date }}</div>
+              <h4 style="margin:0.2rem 0;"><a href="/news/{{ r.slug }}">{{ r.title }}</a></h4>
+            </div>
+          {% endfor %}
+        </div>
+      </aside>
+    </div>
+  </div>
+</section>
+{% endblock %}

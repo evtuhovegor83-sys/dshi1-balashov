@@ -1,0 +1,211 @@
+/* ==========================================================================
+   Дизайн-токены ГУ ДО «ДШИ № 1» г. Балашова
+   Трёхслойная архитектура: Primitive -> Semantic -> Component
+   Все текстовые пары проверены на контраст WCAG AA (>= 4.5:1)
+   ========================================================================== */
+
+:root {
+  /* --- Layer 1: Primitives --- */
+  --p-paper-100: #F6F0E4;
+  --p-paper-200: #ECE4D4;
+  --p-paper-300: #DDD3C0;
+  --p-ivory-50: #FBF8F1;
+  --p-white: #FFFFFF;
+
+  --p-ink-900: #1B1A17;
+  --p-ink-700: #3D3A34;
+  --p-ink-600: #57524A;
+  --p-ink-400: #8A8377;
+
+  --p-burgundy-700: #6E1F2E;
+  --p-burgundy-800: #561622;
+  --p-burgundy-900: #410F18;
+  --p-burgundy-100: #F4E6E9;
+
+  --p-navy-800: #1F2A44;
+  --p-navy-900: #151D30;
+  --p-navy-100: #E6EAF2;
+
+  --p-brass-500: #B08A3E;
+  --p-brass-600: #93702B;
+  --p-brass-700: #7D5E22; /* 5.66:1 на слоновой кости */
+  --p-brass-100: #F5ECD9;
+
+  --p-red-700: #B3261E;
+  --p-red-100: #FBE9E7;
+  --p-green-700: #245A3D;
+  --p-green-100: #E6F2EC;
+  --p-amber-700: #85580A;
+  --p-amber-100: #FAF0DC;
+
+  /* --- Layer 2: Semantics --- */
+  --bg-page: var(--p-paper-100);
+  --bg-surface: var(--p-ivory-50);
+  --bg-surface-alt: var(--p-paper-200);
+  --bg-dark: var(--p-navy-800);
+  --bg-dark-deep: var(--p-navy-900);
+
+  --text-primary: var(--p-ink-900);
+  --text-secondary: var(--p-ink-700);
+  --text-muted: var(--p-ink-600);
+  --text-on-primary: var(--p-ivory-50);
+  --text-on-dark: var(--p-ivory-50);
+  --text-on-dark-muted: #D5D9E2;
+
+  --color-primary: var(--p-burgundy-700);
+  --color-primary-hover: var(--p-burgundy-800);
+  --color-primary-active: var(--p-burgundy-900);
+  --color-primary-soft: var(--p-burgundy-100);
+
+  --color-secondary: var(--p-navy-800);
+  --color-secondary-soft: var(--p-navy-100);
+
+  --color-accent: var(--p-brass-500);
+  --color-accent-text: var(--p-brass-700);
+  --color-accent-soft: var(--p-brass-100);
+
+  --border-subtle: var(--p-paper-300);
+  --border-strong: #C4B7A0;
+  --border-focus: var(--p-navy-800);
+
+  --status-error: var(--p-red-700);
+  --status-error-bg: var(--p-red-100);
+  --status-success: var(--p-green-700);
+  --status-success-bg: var(--p-green-100);
+  --status-warning: var(--p-amber-700);
+  --status-warning-bg: var(--p-amber-100);
+  --status-info: var(--p-navy-800);
+  --status-info-bg: var(--p-navy-100);
+
+  /* --- Типографика (модульная шкала 1.25) --- */
+  --font-display: 'Cormorant Garamond', Georgia, 'Times New Roman', serif;
+  --font-sans: 'Onest', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Consolas, monospace;
+
+  --text-xs: 0.8125rem;   /* 13px */
+  --text-sm: 0.875rem;    /* 14px */
+  --text-base: 1rem;      /* 16px */
+  --text-md: 1.125rem;    /* 18px */
+  --text-lg: 1.25rem;     /* 20px */
+  --text-xl: 1.5625rem;   /* 25px */
+  --text-2xl: 1.953rem;   /* 31px */
+  --text-3xl: 2.441rem;   /* 39px */
+  --text-4xl: clamp(2.5rem, 4.4vw, 3.6rem);
+
+  --leading-tight: 1.15;
+  --leading-snug: 1.3;
+  --leading-normal: 1.55;
+
+  /* --- Сетка и отступы (шаг 8 px) --- */
+  --space-1: 0.25rem;  /* 4px */
+  --space-2: 0.5rem;   /* 8px */
+  --space-3: 0.75rem;  /* 12px */
+  --space-4: 1rem;     /* 16px */
+  --space-5: 1.5rem;   /* 24px */
+  --space-6: 2rem;     /* 32px */
+  --space-7: 3rem;     /* 48px */
+  --space-8: 4rem;     /* 64px */
+  --space-9: 5.5rem;   /* 88px */
+
+  --container-prose: 44rem;     /* ~704px */
+  --container-narrow: 58rem;    /* 928px */
+  --container-main: 75rem;      /* 1200px */
+
+  /* --- Шкала скруглений (строго иерархическая, не одно значение) --- */
+  --radius-none: 0px;
+  --radius-badge: 3px;
+  --radius-control: 6px;
+  --radius-card: 10px;
+  --radius-dialog: 12px;
+  --radius-pill: 999px;
+
+  /* --- Тени (сдержанные, тёплые, не серые облака) --- */
+  --shadow-xs: 0 1px 2px rgba(27, 26, 23, 0.06);
+  --shadow-sm: 0 2px 8px rgba(27, 26, 23, 0.08);
+  --shadow-md: 0 8px 24px rgba(27, 26, 23, 0.12);
+
+  /* --- Движение (каноническая таблица) --- */
+  --dur-hover: 140ms;
+  --dur-enter: 200ms;
+  --ease-std: cubic-bezier(0.2, 0.0, 0.0, 1.0);
+
+  /* --- Layer 3: Component Tokens --- */
+  --header-height: 4.75rem;
+  --btn-min-height: 2.75rem; /* 44px touch target */
+  --input-bg: var(--p-white);
+  --input-border: #BEB29D;
+  --table-head-bg: var(--p-paper-200);
+  --table-row-hover: #F3EBDC;
+  --stave-line-color: rgba(176, 138, 62, 0.55);
+}
+
+/* ==========================================================================
+   Режим для слабовидящих (управляется через data-a11y-* на <html>)
+   ========================================================================== */
+html[data-a11y-font="lg"] {
+  font-size: 115%;
+}
+
+html[data-a11y-font="xl"] {
+  font-size: 130%;
+}
+
+html[data-a11y-contrast="high"] {
+  --bg-page: #FFFFFF;
+  --bg-surface: #FFFFFF;
+  --bg-surface-alt: #F2F2F2;
+  --bg-dark: #000000;
+  --bg-dark-deep: #000000;
+  --text-primary: #000000;
+  --text-secondary: #000000;
+  --text-muted: #1A1A1A;
+  --color-primary: #000000;
+  --color-primary-hover: #222222;
+  --color-primary-soft: #EDEDED;
+  --color-secondary: #000000;
+  --color-accent: #000000;
+  --color-accent-text: #000000;
+  --border-subtle: #000000;
+  --border-strong: #000000;
+  --input-border: #000000;
+  --table-head-bg: #E5E5E5;
+  --table-row-hover: #F2F2F2;
+  --stave-line-color: #000000;
+}
+
+html[data-a11y-contrast="inverted"] {
+  --bg-page: #0B0B0B;
+  --bg-surface: #141414;
+  --bg-surface-alt: #1E1E1E;
+  --bg-dark: #000000;
+  --bg-dark-deep: #000000;
+  --text-primary: #FFFFFF;
+  --text-secondary: #F0F0F0;
+  --text-muted: #D8D8D8;
+  --text-on-primary: #000000;
+  --text-on-dark: #FFFFFF;
+  --color-primary: #FFE066;
+  --color-primary-hover: #FFF0A6;
+  --color-primary-soft: #2A2510;
+  --color-secondary: #FFE066;
+  --color-accent: #FFE066;
+  --color-accent-text: #FFE066;
+  --border-subtle: #FFFFFF;
+  --border-strong: #FFFFFF;
+  --border-focus: #FFE066;
+  --input-bg: #000000;
+  --input-border: #FFFFFF;
+  --table-head-bg: #1F1F1F;
+  --table-row-hover: #262626;
+  --status-error: #FF8A80;
+  --status-error-bg: #331111;
+  --status-success: #8CF0B5;
+  --status-success-bg: #102B1C;
+  --status-warning: #FFE066;
+  --status-warning-bg: #2E250A;
+  --stave-line-color: #FFE066;
+}
+
+html[data-a11y-images="off"] img:not(.brand-crest) {
+  display: none !important;
+}

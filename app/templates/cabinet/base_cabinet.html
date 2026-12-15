@@ -1,0 +1,24 @@
+{% extends "base_workspace.html" %}
+{% from "macros/icons.html" import icon %}
+
+{% block workspace_nav %}
+  {% set cab_links = [
+    ('/cabinet', 'Обзор', 'user', 0),
+    ('/cabinet/children', 'Мои дети', 'users', 0),
+    ('/cabinet/apply', 'Новая заявка', 'file-text', 0),
+    ('/cabinet/applications', 'Мои заявки', 'calendar', 0),
+    ('/cabinet/notifications', 'Уведомления', 'bell', unread_count),
+    ('/cabinet/profile', 'Профиль', 'settings', 0)
+  ] %}
+  {% for href, label, ic, cnt in cab_links %}
+    <li>
+      <a
+        href="{{ href }}"
+        {% if current_path == href or (href != '/cabinet' and current_path.startswith(href ~ '/')) %}aria-current="page"{% endif %}
+      >
+        <span class="workspace-nav__label">{{ icon(ic, 'sm') }} {{ label }}</span>
+        {% if cnt and cnt > 0 %}<span class="workspace-nav__count">{{ cnt }}</span>{% endif %}
+      </a>
+    </li>
+  {% endfor %}
+{% endblock %}

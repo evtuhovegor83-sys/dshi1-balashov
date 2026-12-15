@@ -1,0 +1,78 @@
+{% extends "staff/base_staff.html" %}
+{% from "macros/icons.html" import icon %}
+{% from "macros/ui.html" import empty_state %}
+
+{% block title %}Журнал действий — Приёмная комиссия{% endblock %}
+{% block workspace_title %}Журнал действий (просмотр){% endblock %}
+{% block workspace_subtitle %}
+  <p class="text-sm text-muted" style="margin:0.25rem 0 0;">
+    Последние 150 событий системы приёма: смены статусов, записи на слоты, проверки документов и экспорты.
+  </p>
+{% endblock %}
+{% block workspace_actions %}
+  <a class="btn btn--secondary btn--sm" href="/staff/export.csv">{{ icon('download', 'sm') }} Экспорт заявок CSV</a>
+{% endblock %}
+
+{% block workspace_body %}
+  <form method="get" action="/staff/audit" class="filter-bar" aria-label="Фильтр журнала действий">
+    <div class="field" style="flex:1 1 12rem;">
+      <label class="field__label" for="af-ent">Раздел / объект</label>
+      <select class="select" id="af-ent" name="entity_type">
+        <option value="">Все объекты</option>
+        {% for k, lbl in entity_type_labels.items() %}
+          <option value="{{ k }}" {% if filters.entity_type == k %}selected{% endif %}>{{ lbl }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="field" style="flex:1.5 1 15rem;">
+      <label class="field__label" for="af-q">Поиск по описанию или коду действия</label>
+      <input class="input" id="af-q" name="q" type="search" value="{{ filters.q }}" placeholder="Например: ДШИ-2026 или slot_booked">
+    </div>
+    <div style="display:flex; gap:0.5rem;">
+      <button type="submit" class="btn btn--primary btn--sm">{{ icon('search', 'sm') }} Найти</button>
+      {% if filters.entity_type or filters.q %}
+        <a class="btn btn--ghost btn--sm" href="/staff/audit">Сбросить</a>
+      {% endif %}
+    </div>
+  </form>
+
+  <div class="panel">
+    {% if logs %}
+      <div class="table-wrap">
+        <table class="data-table data-table--stack">
+          <thead>
+            <tr>
+              <th>Дата и время</th>
+              <th>Сотрудник / роль</th>
+              <th>Объект</th>
+              <th>Событие</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for ev in logs %}
+              <tr>
+                <td data-label="Время" class="mono text-xs">{{ ev.created_at | ru_datetime }}</td>
+                <td data-label="Кто">
+                  <div class="text-sm" style="font-weight:500;">{{ ev.actor.full_name if ev.actor else 'Система' }}</div>
+                  <div class="text-xs text-muted">{{ ev.actor.role_label if ev.actor else ev.actor_role }}</div>
+                </td>
+                <td data-label="Объект">
+                  <span class="badge badge--neutral">{{ entity_type_labels.get(ev.entity_type, ev.entity_type) }}</span>
+                  {% if ev.entity_type == 'application' and ev.entity_id %}
+                    <a class="text-xs" style="margin-inline-start:0.35rem;" href="/staff/applications/{{ ev.entity_id }}">#{{ ev.entity_id }}</a>
+                  {% endif %}
+                </td>
+                <td data-label="Событие">
+                  <div class="text-sm">{{ ev.summary }}</div>
+                  <div class="mono text-xs text-muted">{{ ev.action }}</div>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      {{ empty_state('shield', 'Записей не найдено', 'По выбранным условиям события в журнале отсутствуют.', '/staff/audit', 'Сбросить фильтры') }}
+    {% endif %}
+  </div>
+{% endblock %}

@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% from "macros/icons.html" import icon %}
+{% from "macros/ui.html" import alert_box, error_summary %}
+
+{% block title %}Вход в личный кабинет — {{ site.school_short_name }}{% endblock %}
+
+{% block content %}
+<section class="section">
+  <div class="container container--prose">
+    <h1>Вход в систему</h1>
+    <p class="lead">Войдите по адресу электронной почты или номеру телефона, чтобы подать заявку, отследить статус или перейти в рабочую панель.</p>
+
+    {% if info_msg %}
+      {{ alert_box('info', info_msg) }}
+    {% endif %}
+
+    {{ error_summary(errors) }}
+
+    <div class="panel">
+      <form method="post" action="/auth/login" class="form-stack" data-guard-submit="1" novalidate>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <input type="hidden" name="next_url" value="{{ next_url }}">
+
+        <div class="field">
+          <label class="field__label" for="field-login_id">E-mail или телефон <span class="field__req">*</span></label>
+          <span class="field__hint" id="hint-login_id">Например: parent1@example.ru или +7 (927) 111-22-33</span>
+          <input
+            class="input {{ 'is-invalid' if errors.get('login_id') else '' }}"
+            id="field-login_id"
+            name="login_id"
+            type="text"
+            required
+            autocomplete="username"
+            spellcheck="false"
+            value="{{ form_data.get('login_id', '') }}"
+            aria-describedby="hint-login_id"
+            data-error="err-login_id"
+          >
+          <div id="err-login_id" class="field__error {{ 'is-visible' if errors.get('login_id') else '' }}">
+            {{ errors.get('login_id', 'Укажите e-mail или телефон.') }}
+          </div>
+        </div>
+
+        <div class="field">
+          <div style="display:flex; justify-content:space-between; align-items:baseline;">
+            <label class="field__label" for="field-password">Пароль <span class="field__req">*</span></label>
+            <a class="text-xs" href="/auth/forgot">Забыли пароль?</a>
+          </div>
+          <input
+            class="input {{ 'is-invalid' if errors.get('password') else '' }}"
+            id="field-password"
+            name="password"
+            type="password"
+            required
+            autocomplete="current-password"
+            data-error="err-password"
+          >
+          <div id="err-password" class="field__error {{ 'is-visible' if errors.get('password') else '' }}">
+            {{ errors.get('password', 'Введите пароль.') }}
+          </div>
+        </div>
+
+        <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:var(--space-3);">
+          <button type="submit" class="btn btn--primary" data-busy-text="Входим…">Войти</button>
+          <span class="text-sm text-muted">Впервые на портале? <a href="/auth/register">Регистрация родителя</a></span>
+        </div>
+      </form>
+    </div>
+
+    {# Справка с вымышленными демо-учётками для защиты проекта #}
+    <details class="panel panel--tinted" style="margin-top:var(--space-5);">
+      <summary style="cursor:pointer; font-weight:600; font-size:var(--text-sm);">Демо-учётные записи для проверки ролей</summary>
+      <div style="margin-top:var(--space-3); font-size:var(--text-xs); display:grid; gap:0.45rem;">
+        <div><strong>Родитель 1:</strong> <code class="mono">parent1@example.ru</code> / <code class="mono">+7 (927) 111-22-33</code> · пароль <code class="mono">Parent2026!</code></div>
+        <div><strong>Родитель 2:</strong> <code class="mono">parent2@example.ru</code> / <code class="mono">+7 (927) 444-55-66</code> · пароль <code class="mono">Parent2026!</code></div>
+        <div><strong>Секретарь комиссии:</strong> <code class="mono">secretary@dshi1-balashov.ru</code> · пароль <code class="mono">Secret2026!</code></div>
+        <div><strong>Администратор:</strong> <code class="mono">admin@dshi1-balashov.ru</code> · пароль <code class="mono">Admin2026!</code></div>
+      </div>
+    </details>
+  </div>
+</section>
+{% endblock %}

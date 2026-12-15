@@ -1,0 +1,194 @@
+{% extends "admin/base_admin.html" %}
+{% from "macros/icons.html" import icon %}
+{% from "macros/ui.html" import alert_box %}
+
+{% block title %}Новости и афиша — Панель администратора{% endblock %}
+{% block workspace_title %}Новости и афиша концертов{% endblock %}
+{% block workspace_subtitle %}
+  <p class="text-sm text-muted" style="margin:0.25rem 0 0;">
+    Публикация новостей школы и анонсов концертов. Изображения выбираются из локальной коллекции школы.
+  </p>
+{% endblock %}
+
+{% block workspace_body %}
+  {% if msg %}{{ alert_box('success', msg) }}{% endif %}
+  {% if err %}{{ alert_box('error', 'Ошибка сохранения', err) }}{% endif %}
+
+  {# 1. Новости #}
+  <section class="panel" style="margin-bottom:var(--space-5);">
+    <h2 style="font-size:var(--text-xl); margin-bottom:var(--space-3);">Новости школы ({{ news_items | length }})</h2>
+
+    <details style="margin-bottom:var(--space-4); padding:var(--space-3); background:var(--bg-page); border:1px solid var(--border-subtle); border-radius:var(--radius-control);">
+      <summary style="cursor:pointer; font-weight:600; font-size:var(--text-sm);">{{ icon('file-text', 'sm') }} Добавить новость</summary>
+      <form method="post" action="/admin/news" class="form-stack" style="margin-top:var(--space-3);" data-guard-submit>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(14rem, 1fr)); gap:var(--space-3);">
+          <div class="field">
+            <label class="field__label" for="nw-title">Заголовок новости *</label>
+            <input class="input" id="nw-title" name="title" required minlength="4" maxlength="200">
+          </div>
+          <div class="field">
+            <label class="field__label" for="nw-img">Локальное фото</label>
+            <select class="select" id="nw-img" name="image_path">
+              {% for path, lbl in media_options %}
+                <option value="{{ path }}">{{ lbl }}</option>
+              {% endfor %}
+            </select>
+          </div>
+        </div>
+        <div class="field">
+          <label class="field__label" for="nw-summary">Краткий анонс *</label>
+          <textarea class="textarea" id="nw-summary" name="summary" rows="2" required minlength="10"></textarea>
+        </div>
+        <div class="field">
+          <label class="field__label" for="nw-body">Полный текст *</label>
+          <textarea class="textarea" id="nw-body" name="body" rows="4" required minlength="15"></textarea>
+        </div>
+        <label class="checkbox-field">
+          <input type="checkbox" name="is_published" value="1" checked>
+          <span>Опубликовать сразу на сайте</span>
+        </label>
+        <div>
+          <button type="submit" class="btn btn--primary btn--sm" data-busy-text="Сохраняем…">Сохранить новость</button>
+        </div>
+      </form>
+    </details>
+
+    <div class="table-wrap">
+      <table class="data-table data-table--stack">
+        <thead>
+          <tr>
+            <th>Дата</th>
+            <th>Заголовок</th>
+            <th>Статус</th>
+            <th class="col-num">Действие</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for n in news_items %}
+            <tr>
+              <td data-label="Дата" class="mono text-xs">{{ n.published_at | ru_short_date }}</td>
+              <td data-label="Заголовок">
+                <a href="/news/{{ n.slug }}" style="font-weight:600; color:var(--text-primary); text-decoration:none;">{{ n.title }}</a>
+                <div class="text-xs text-muted">{{ n.summary[:100] }}{% if n.summary | length > 100 %}…{% endif %}</div>
+              </td>
+              <td data-label="Статус">
+                {% if n.is_published %}
+                  <span class="badge badge--success">Опубликована</span>
+                {% else %}
+                  <span class="badge badge--neutral">Скрыта</span>
+                {% endif %}
+              </td>
+              <td data-label="Действие" class="col-num">
+                <form method="post" action="/admin/news/{{ n.id }}/toggle">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                  <button type="submit" class="btn btn--ghost btn--sm">{{ 'Скрыть' if n.is_published else 'Опубликовать' }}</button>
+                </form>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  {# 2. Афиша событий #}
+  <section class="panel">
+    <h2 style="font-size:var(--text-xl); margin-bottom:var(--space-3);">Афиша концертов и событий ({{ event_items | length }})</h2>
+
+    <details style="margin-bottom:var(--space-4); padding:var(--space-3); background:var(--bg-page); border:1px solid var(--border-subtle); border-radius:var(--radius-control);">
+      <summary style="cursor:pointer; font-weight:600; font-size:var(--text-sm);">{{ icon('calendar', 'sm') }} Добавить событие в афишу</summary>
+      <form method="post" action="/admin/events" class="form-stack" style="margin-top:var(--space-3);" data-guard-submit>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(12rem, 1fr)); gap:var(--space-3);">
+          <div class="field">
+            <label class="field__label" for="ev-title">Название события *</label>
+            <input class="input" id="ev-title" name="title" required minlength="4" maxlength="200">
+          </div>
+          <div class="field">
+            <label class="field__label" for="ev-dept">Отделение</label>
+            <select class="select" id="ev-dept" name="department_id">
+              <option value="">Общешкольное</option>
+              {% for d in departments %}
+                <option value="{{ d.id }}">{{ d.short_name }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="field">
+            <label class="field__label" for="ev-date">Дата *</label>
+            <input class="input mono" id="ev-date" name="event_date" type="date" value="{{ today_iso }}" required>
+          </div>
+          <div class="field">
+            <label class="field__label" for="ev-time">Время *</label>
+            <input class="input mono" id="ev-time" name="event_time" type="time" value="17:00" required>
+          </div>
+        </div>
+        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(14rem, 1fr)); gap:var(--space-3);">
+          <div class="field">
+            <label class="field__label" for="ev-loc">Место проведения *</label>
+            <input class="input" id="ev-loc" name="location" required minlength="3" maxlength="200" value="Концертный зал ДШИ № 1 (ул. Пушкина, д. 88)">
+          </div>
+          <div class="field">
+            <label class="field__label" for="ev-img">Локальное фото</label>
+            <select class="select" id="ev-img" name="image_path">
+              {% for path, lbl in media_options %}
+                <option value="{{ path }}">{{ lbl }}</option>
+              {% endfor %}
+            </select>
+          </div>
+        </div>
+        <div class="field">
+          <label class="field__label" for="ev-desc">Описание *</label>
+          <textarea class="textarea" id="ev-desc" name="description" rows="3" required minlength="10"></textarea>
+        </div>
+        <div style="display:flex; flex-wrap:wrap; gap:var(--space-4);">
+          <label class="checkbox-field"><input type="checkbox" name="is_free" value="1" checked><span>Вход свободный</span></label>
+          <label class="checkbox-field"><input type="checkbox" name="pushkin_card" value="1"><span>Пушкинская карта</span></label>
+          <label class="checkbox-field"><input type="checkbox" name="is_published" value="1" checked><span>Опубликовать сразу</span></label>
+        </div>
+        <div>
+          <button type="submit" class="btn btn--primary btn--sm" data-busy-text="Добавляем…">Добавить в афишу</button>
+        </div>
+      </form>
+    </details>
+
+    <div class="table-wrap">
+      <table class="data-table data-table--stack">
+        <thead>
+          <tr>
+            <th>Дата</th>
+            <th>Событие</th>
+            <th>Площадка</th>
+            <th>Статус</th>
+            <th class="col-num">Действие</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for ev in event_items %}
+            <tr>
+              <td data-label="Дата" class="mono text-xs">{{ ev.event_date | ru_datetime }}</td>
+              <td data-label="Событие">
+                <strong>{{ ev.title }}</strong>
+                <div class="text-xs text-muted">{{ ev.department.short_name if ev.department else 'Общешкольное' }}</div>
+              </td>
+              <td data-label="Площадка" class="text-xs">{{ ev.location }}</td>
+              <td data-label="Статус">
+                {% if ev.is_published %}
+                  <span class="badge badge--success">В афише</span>
+                {% else %}
+                  <span class="badge badge--neutral">Скрыто</span>
+                {% endif %}
+              </td>
+              <td data-label="Действие" class="col-num">
+                <form method="post" action="/admin/events/{{ ev.id }}/toggle">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                  <button type="submit" class="btn btn--ghost btn--sm">{{ 'Скрыть' if ev.is_published else 'Показать' }}</button>
+                </form>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+{% endblock %}

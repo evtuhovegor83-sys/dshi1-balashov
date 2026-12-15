@@ -1,0 +1,47 @@
+{% extends "admin/base_admin.html" %}
+{% from "macros/icons.html" import icon %}
+{% from "macros/ui.html" import alert_box %}
+
+{% block title %}Настройки сайта — Панель администратора{% endblock %}
+{% block workspace_title %}Настройки сайта и реквизиты{% endblock %}
+{% block workspace_subtitle %}
+  <p class="text-sm text-muted" style="margin:0.25rem 0 0;">
+    Изменения сразу применяются в шапке, подвале, на страницах «Контакты» и «Сведения об организации».
+  </p>
+{% endblock %}
+
+{% block workspace_body %}
+  {% if msg %}{{ alert_box('success', msg) }}{% endif %}
+  {% if err %}{{ alert_box('error', 'Ошибка сохранения', err) }}{% endif %}
+
+  <form method="post" action="/admin/settings" class="form-stack" data-guard-submit>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+    {% for grp_key, items in grouped_settings.items() %}
+      {% if items %}
+        <section class="panel">
+          <h2 style="font-size:var(--text-xl); margin-bottom:var(--space-4);">{{ group_labels.get(grp_key, grp_key) }}</h2>
+          <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(17rem, 1fr)); gap:var(--space-4);">
+            {% for row in items %}
+              <div class="field">
+                <label class="field__label" for="set-{{ row.key }}">{{ row.label }}</label>
+                {% if row.value | length > 95 %}
+                  <textarea class="textarea" id="set-{{ row.key }}" name="setting__{{ row.key }}" rows="2">{{ row.value }}</textarea>
+                {% else %}
+                  <input class="input" id="set-{{ row.key }}" name="setting__{{ row.key }}" value="{{ row.value }}">
+                {% endif %}
+                <span class="field__hint mono">Ключ: {{ row.key }}</span>
+              </div>
+            {% endfor %}
+          </div>
+        </section>
+      {% endif %}
+    {% endfor %}
+
+    <div>
+      <button type="submit" class="btn btn--primary" data-busy-text="Сохраняем…">
+        {{ icon('check-circle', 'sm') }} Сохранить все настройки
+      </button>
+    </div>
+  </form>
+{% endblock %}

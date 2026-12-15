@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% from "macros/icons.html" import icon %}
+{% from "macros/ui.html" import empty_state %}
+
+{% block title %}Новости школы — {{ site.school_short_name }}{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="/static/css/public.css">{% endblock %}
+
+{% block content %}
+<section class="section">
+  <div class="container container--narrow">
+    <nav aria-label="Хлебные крошки">
+      <ol class="breadcrumbs">
+        <li><a href="/">Главная</a></li>
+        <li aria-hidden="true">{{ icon('chevron-right', 'sm') }}</li>
+        <li aria-current="page">Новости</li>
+      </ol>
+    </nav>
+
+    <div class="section-head">
+      <div>
+        <h1>Новости школы</h1>
+        <p class="lead" style="margin:0;">Итоги конкурсов, концертные вечера и события из жизни отделений.</p>
+      </div>
+      <form method="get" action="/news" style="display:flex; flex-wrap:wrap; gap:var(--space-2); align-items:center; width:100%; max-width:22rem;">
+        <label class="visually-hidden" for="news-search">Поиск по новостям</label>
+        <input class="input" id="news-search" name="q" type="search" value="{{ q }}" placeholder="Поиск по новостям…" style="flex:1 1 11rem; min-width:0;">
+        <button class="btn btn--primary btn--sm" type="submit">{{ icon('search', 'sm') }} Найти</button>
+      </form>
+    </div>
+
+    {% if news_items %}
+      <div class="form-stack">
+        {% for item in news_items %}
+          <article class="panel news-card {{ 'news-card--with-img' if item.image_path else '' }}">
+            {% if item.image_path %}
+              <img src="{{ item.image_path }}" alt="{{ item.title }}" width="400" height="300" style="width:100%; aspect-ratio:4/3; object-fit:cover; border-radius:var(--radius-control);">
+            {% endif %}
+            <div>
+              <div class="mono text-xs text-muted" style="margin-bottom:0.3rem;">{{ item.published_at | ru_date }}</div>
+              <h2 style="font-size:var(--text-xl); margin-bottom:0.4rem;">
+                <a href="/news/{{ item.slug }}" style="color:var(--text-primary); text-decoration:none;">{{ item.title }}</a>
+              </h2>
+              <p class="text-sm text-muted" style="margin-bottom:var(--space-3);">{{ item.summary }}</p>
+              <a class="btn btn--ghost btn--sm" href="/news/{{ item.slug }}">Читать полностью</a>
+            </div>
+          </article>
+        {% endfor %}
+      </div>
+    {% else %}
+      {{ empty_state('file-text', 'По запросу ничего не найдено', 'Попробуйте другое слово или откройте все новости школы.', '/news', 'Все новости') }}
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

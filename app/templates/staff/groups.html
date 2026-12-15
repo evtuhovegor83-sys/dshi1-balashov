@@ -1,0 +1,155 @@
+{% extends "staff/base_staff.html" %}
+{% from "macros/icons.html" import icon %}
+{% from "macros/ui.html" import alert_box, empty_state %}
+
+{% block title %}Учебные группы — Приёмная комиссия{% endblock %}
+{% block workspace_title %}Учебные группы и зачисление{% endblock %}
+{% block workspace_subtitle %}
+  <p class="text-sm text-muted" style="margin:0.25rem 0 0;">
+    Комплектование групп первого года обучения и списки зачисленных учащихся.
+  </p>
+{% endblock %}
+
+{% block workspace_body %}
+  {% if msg %}{{ alert_box('success', msg) }}{% endif %}
+  {% if err %}{{ alert_box('error', 'Ошибка создания группы', err) }}{% endif %}
+
+  <form method="get" action="/staff/groups" class="filter-bar" aria-label="Фильтр учебных групп">
+    <div class="field" style="flex:1 1 14rem;">
+      <label class="field__label" for="gf-dept">Отделение</label>
+      <select class="select" id="gf-dept" name="department_id">
+        <option value="">Все отделения</option>
+        {% for d in departments %}
+          <option value="{{ d.id }}" {% if selected_department_id == d.id %}selected{% endif %}>{{ d.short_name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div style="display:flex; gap:0.5rem;">
+      <button type="submit" class="btn btn--primary btn--sm">{{ icon('search', 'sm') }} Показать</button>
+      {% if selected_department_id %}
+        <a class="btn btn--ghost btn--sm" href="/staff/groups">Сбросить</a>
+      {% endif %}
+    </div>
+  </form>
+
+  <details class="panel" style="margin-bottom:var(--space-5);">
+    <summary style="cursor:pointer; font-weight:600; font-size:var(--text-md); display:flex; align-items:center; gap:0.5rem;">
+      {{ icon('users', 'sm') }} Создать новую учебную группу
+    </summary>
+    <form method="post" action="/staff/groups" class="form-stack" style="margin-top:var(--space-4);" data-guard-submit>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(13rem, 1fr)); gap:var(--space-3);">
+        <div class="field">
+          <label class="field__label" for="ng-prog">Образовательная программа *</label>
+          <select class="select" id="ng-prog" name="program_id" required>
+            {% for p in programs %}
+              <option value="{{ p.id }}">{{ p.department.short_name }} — {{ p.name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="field">
+          <label class="field__label" for="ng-name">Название группы *</label>
+          <input class="input" id="ng-name" name="name" minlength="2" maxlength="80" required placeholder="Например: Ф-1А (Фортепиано, 1 класс)">
+        </div>
+        <div class="field">
+          <label class="field__label" for="ng-year">Учебный год *</label>
+          <input class="input mono" id="ng-year" name="academic_year" value="2026/2027" minlength="4" maxlength="20" required>
+        </div>
+        <div class="field">
+          <label class="field__label" for="ng-cap">Вместимость (1–40) *</label>
+          <input class="input mono" id="ng-cap" name="capacity" type="number" min="1" max="40" value="10" required>
+        </div>
+      </div>
+      <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(14rem, 1fr)); gap:var(--space-3);">
+        <div class="field">
+          <label class="field__label" for="ng-teacher">Руководитель / преподаватель</label>
+          <select class="select" id="ng-teacher" name="teacher_id">
+            <option value="">Назначить позже</option>
+            {% for t in teachers %}
+              <option value="{{ t.id }}">{{ t.full_name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="field">
+          <label class="field__label" for="ng-sched">Примечание к расписанию</label>
+          <input class="input" id="ng-sched" name="schedule_note" maxlength="200" placeholder="Например: Пн, Чт 15:00 · каб. 14">
+        </div>
+      </div>
+      <div>
+        <button type="submit" class="btn btn--primary btn--sm" data-busy-text="Создаём…">Создать группу</button>
+      </div>
+    </form>
+  </details>
+
+  {% if groups_data %}
+    <div class="form-stack">
+      {% for item in groups_data %}
+        {% set g = item.group %}
+        <article class="panel">
+          <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:flex-start; gap:var(--space-3);">
+            <div>
+              <div style="display:flex; flex-wrap:wrap; align-items:center; gap:var(--space-2);">
+                <h2 style="font-size:var(--text-xl); margin:0;">{{ g.name }}</h2>
+                <span class="badge badge--accent">{{ g.program.department.short_name }}</span>
+                <span class="badge badge--neutral mono">{{ g.academic_year }}</span>
+              </div>
+              <div class="text-sm text-muted" style="margin-top:0.25rem;">
+                Программа: <strong>{{ g.program.name }}</strong>
+                {% if g.teacher %} · Преподаватель: {{ g.teacher.full_name }}{% endif %}
+                {% if g.schedule_note %} · {{ g.schedule_note }}{% endif %}
+              </div>
+            </div>
+
+            <div style="min-width:8.5rem;">
+              <div class="text-xs text-muted mono">Зачислено: {{ item.enrolled }} / {{ g.capacity }} (своб. {{ item.free }})</div>
+              <div class="capacity-bar" role="progressbar" aria-valuenow="{{ item.enrolled }}" aria-valuemin="0" aria-valuemax="{{ g.capacity }}">
+                <div class="capacity-bar__fill {{ 'capacity-bar__fill--full' if item.free == 0 else '' }}" style="width:{{ item.pct }}%;"></div>
+              </div>
+            </div>
+          </div>
+
+          {% if g.enrollments %}
+            <div class="table-wrap" style="margin-top:var(--space-4);">
+              <table class="data-table data-table--stack">
+                <thead>
+                  <tr>
+                    <th>Заявка</th>
+                    <th>Учащийся</th>
+                    <th>Дата рождения</th>
+                    <th>Родитель и телефон</th>
+                    <th>Приказ</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {% for en in g.enrollments %}
+                    <tr>
+                      <td data-label="Заявка">
+                        <a href="/staff/applications/{{ en.application_id }}" class="mono" style="font-weight:600; color:var(--color-primary); text-decoration:none;">
+                          {{ en.application.number }}
+                        </a>
+                      </td>
+                      <td data-label="Учащийся"><strong>{{ en.child.full_name }}</strong></td>
+                      <td data-label="Дата рождения" class="mono">{{ en.child.birth_date | ru_short_date }}</td>
+                      <td data-label="Родитель">
+                        {{ en.application.parent.full_name }} · <span class="mono">{{ en.application.parent.phone | phone_fmt }}</span>
+                      </td>
+                      <td data-label="Приказ" class="text-xs">{{ en.order_number or '—' }}</td>
+                    </tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+          {% else %}
+            <p class="text-xs text-muted" style="margin:var(--space-3) 0 0; padding-top:var(--space-2); border-top:1px solid var(--border-subtle);">
+              В эту группу пока не зачислен ни один учащийся.
+            </p>
+          {% endif %}
+        </article>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="panel">
+      {{ empty_state('users', 'Учебные группы не найдены', 'По выбранному отделению группы ещё не созданы.', '/staff/groups', 'Показать все группы') }}
+    </div>
+  {% endif %}
+{% endblock %}

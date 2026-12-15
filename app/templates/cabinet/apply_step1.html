@@ -1,0 +1,37 @@
+{% extends "cabinet/base_cabinet.html" %}
+{% from "macros/ui.html" import wizard_stepper, empty_state %}
+
+{% block title %}Новая заявка: шаг 1 из 4 — {{ site.school_short_name }}{% endblock %}
+{% block workspace_title %}Подача заявки на обучение{% endblock %}
+{% block workspace_subtitle %}<p class="text-sm text-muted" style="margin:0.2rem 0 0;">{{ intake.title }} · расчёт возраста на {{ intake.age_cutoff_date | ru_short_date }}</p>{% endblock %}
+
+{% block workspace_body %}
+  <div class="panel">
+    {{ wizard_stepper(1) }}
+    <h2 style="font-size:var(--text-xl);">Шаг 1. Выберите ребёнка</h2>
+
+    {% if children_with_age %}
+      <div style="display:grid; gap:var(--space-3); margin-bottom:var(--space-5);">
+        {% for row in children_with_age %}
+          {% set ch = row.child %}
+          <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:var(--space-3); padding:var(--space-4); border:1px solid var(--border-subtle); border-radius:var(--radius-control); background:var(--bg-page);">
+            <div>
+              <strong style="font-size:var(--text-md);">{{ ch.full_name }}</strong>
+              <div class="text-xs text-muted">
+                Дата рождения: <span class="mono">{{ ch.birth_date | ru_short_date }}</span> ·
+                возраст на 1 сентября: <strong>{{ row.age_years }} л. {{ row.age_rem }} мес.</strong> ·
+                свидетельство <span class="mono">{{ ch.birth_cert_series }} № {{ ch.birth_cert_number }}</span>
+              </div>
+            </div>
+            <a class="btn btn--primary btn--sm" href="/cabinet/apply?step=2&child_id={{ ch.id }}{{ '&program_id=' ~ program_id if program_id else '' }}">
+              Выбрать и перейти к программе
+            </a>
+          </div>
+        {% endfor %}
+      </div>
+      <a class="btn btn--ghost btn--sm" href="/cabinet/children">Добавить другого ребёнка</a>
+    {% else %}
+      {{ empty_state('users', 'Сначала добавьте профиль ребёнка', 'Чтобы система проверила возрастные требования ФГТ, заполните карточку поступающего в разделе «Мои дети».', '/cabinet/children', 'Добавить ребёнка') }}
+    {% endif %}
+  </div>
+{% endblock %}

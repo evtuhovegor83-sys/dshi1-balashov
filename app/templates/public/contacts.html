@@ -1,0 +1,234 @@
+{% extends "base.html" %}
+{% from "macros/icons.html" import icon %}
+{% from "macros/ui.html" import alert_box, error_summary %}
+
+{% block title %}Контакты и обратная связь — {{ site.school_short_name }}{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="/static/css/public.css">{% endblock %}
+
+{% block content %}
+<section class="section">
+  <div class="container">
+    <nav aria-label="Хлебные крошки">
+      <ol class="breadcrumbs">
+        <li><a href="/">Главная</a></li>
+        <li aria-hidden="true">{{ icon('chevron-right', 'sm') }}</li>
+        <li aria-current="page">Контакты</li>
+      </ol>
+    </nav>
+
+    <h1>Контакты и обратная связь</h1>
+    <p class="lead">Отвечаем на вопросы о поступлении, прослушиваниях и расписании с понедельника по субботу.</p>
+
+    <div class="contacts-grid">
+      {# Левая колонка: реквизиты и офлайн-схема проезда #}
+      <div class="form-stack">
+        <div class="panel">
+          <h2>Как связаться</h2>
+          <dl style="display:grid; gap:var(--space-3); margin:0; font-size:var(--text-sm);">
+            <div>
+              <dt class="text-xs text-muted">Адрес здания</dt>
+              <dd style="margin:0.15rem 0 0; font-weight:600;">{{ site.address }}</dd>
+              <div class="text-xs text-muted">Пересечение ул. Пушкина, 88 и ул. Ленина, 19/88 · вход с ул. Пушкина (есть пандус)</div>
+            </div>
+            <div>
+              <dt class="text-xs text-muted">Учебная часть / приёмная комиссия</dt>
+              <dd style="margin:0.15rem 0 0;" class="mono"><a href="tel:+78454541489">{{ site.phone_main }}</a></dd>
+            </div>
+            <div>
+              <dt class="text-xs text-muted">Директор (Землянухина Инна Валерьевна)</dt>
+              <dd style="margin:0.15rem 0 0;" class="mono"><a href="tel:+78454543802">{{ site.phone_director }}</a></dd>
+            </div>
+            <div>
+              <dt class="text-xs text-muted">Электронная почта</dt>
+              <dd style="margin:0.15rem 0 0;"><a href="mailto:{{ site.email }}">{{ site.email }}</a></dd>
+            </div>
+            <div>
+              <dt class="text-xs text-muted">Режим работы</dt>
+              <dd style="margin:0.15rem 0 0;">{{ site.schedule }}</dd>
+            </div>
+          </dl>
+        </div>
+
+        {# Офлайн архитектурная схема перекрёстка (работает без интернета!) #}
+        <figure class="map-schematic" style="margin:0;">
+          <svg viewBox="0 0 520 270" width="520" height="270" role="img" aria-label="Схема расположения ДШИ № 1 на пересечении улиц Пушкина и Ленина в Балашове">
+            <rect width="520" height="270" fill="#F6F0E4" rx="6"/>
+            {# Кварталы #}
+            <rect x="20" y="20" width="185" height="90" fill="#ECE4D4" rx="4"/>
+            <rect x="265" y="20" width="235" height="90" fill="#ECE4D4" rx="4"/>
+            <rect x="20" y="160" width="185" height="90" fill="#ECE4D4" rx="4"/>
+            <rect x="265" y="160" width="235" height="90" fill="#ECE4D4" rx="4"/>
+            {# Улица Пушкина (горизонтальная) и ул. Ленина (вертикальная) #}
+            <rect x="0" y="114" width="520" height="42" fill="#FBF8F1" stroke="#C4B7A0"/>
+            <rect x="210" y="0" width="50" height="270" fill="#FBF8F1" stroke="#C4B7A0"/>
+            <rect x="211" y="115" width="48" height="40" fill="#FBF8F1"/>
+            {# Подписи улиц #}
+            <text x="55" y="139" fill="#57524A" font-family="Onest, sans-serif" font-size="13" font-weight="600">ул. Пушкина</text>
+            <text x="345" y="139" fill="#57524A" font-family="Onest, sans-serif" font-size="13" font-weight="600">ул. Пушкина</text>
+            <text x="239" y="72" fill="#57524A" font-family="Onest, sans-serif" font-size="12" font-weight="600" text-anchor="middle" transform="rotate(-90 239 72)">ул. Ленина</text>
+            <text x="239" y="220" fill="#57524A" font-family="Onest, sans-serif" font-size="12" font-weight="600" text-anchor="middle" transform="rotate(-90 239 220)">ул. Ленина</text>
+            {# Здание ДШИ № 1 #}
+            <rect x="278" y="34" width="142" height="64" fill="#6E1F2E" stroke="#B08A3E" stroke-width="2" rx="5"/>
+            <text x="349" y="61" fill="#FBF8F1" font-family="Cormorant Garamond, serif" font-size="17" font-weight="700" text-anchor="middle">ДШИ № 1</text>
+            <text x="349" y="80" fill="#E8CF92" font-family="Onest, sans-serif" font-size="11" text-anchor="middle">ул. Пушкина, д. 88</text>
+            {# Точка входа #}
+            <circle cx="349" cy="108" r="6" fill="#1F2A44" stroke="#FBF8F1" stroke-width="2"/>
+            <text x="364" y="111" fill="#1F2A44" font-family="Onest, sans-serif" font-size="11" font-weight="600">Вход и пандус</text>
+          </svg>
+          <figcaption class="hero__caption">
+            <span>Схема проезда (работает без интернета)</span>
+            <span>г. Балашов, центр</span>
+          </figcaption>
+        </figure>
+      </div>
+
+      {# Правая колонка: валидируемая форма обратной связи #}
+      <div class="panel">
+        <h2>Написать в приёмную комиссию</h2>
+        <p class="text-sm text-muted">Обращение попадёт напрямую в журнал секретаря школы. Обязательные поля отмечены звёздочкой.</p>
+
+        {% if sent %}
+          {{ alert_box('success', 'Обращение отправлено', 'Мы зарегистрировали ваше сообщение. Секретарь свяжется с вами в рабочее время по указанному телефону или e-mail.') }}
+        {% endif %}
+
+        {{ error_summary(errors) }}
+
+        <form method="post" action="/contacts" class="form-stack" data-guard-submit="1" novalidate>
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          {# Honeypot против ботов #}
+          <div class="hp-field" aria-hidden="true">
+            <label for="hp-website">Оставьте поле пустым</label>
+            <input type="text" id="hp-website" name="website" tabindex="-1" autocomplete="off">
+          </div>
+
+          <div class="field">
+            <label class="field__label" for="field-sender_name">Как к вам обращаться <span class="field__req">*</span></label>
+            <span class="field__hint" id="hint-sender_name">Имя или ФИО кириллицей, например: Иванова Елена Петровна</span>
+            <input
+              class="input {{ 'is-invalid' if errors.get('sender_name') else '' }}"
+              id="field-sender_name"
+              name="sender_name"
+              type="text"
+              required
+              autocomplete="name"
+              value="{{ form_data.get('sender_name', '') }}"
+              aria-describedby="hint-sender_name"
+              data-error="err-sender_name"
+              placeholder="Иванова Елена Петровна"
+            >
+            <div id="err-sender_name" class="field__error {{ 'is-visible' if errors.get('sender_name') else '' }}">
+              {{ errors.get('sender_name', 'Укажите имя и фамилию кириллицей.') }}
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="field">
+              <label class="field__label" for="field-phone">Телефон <span class="field__req">*</span></label>
+              <span class="field__hint" id="hint-phone">Формат: +7 (___) ___-__-__</span>
+              <input
+                class="input mono {{ 'is-invalid' if errors.get('phone') else '' }}"
+                id="field-phone"
+                name="phone"
+                type="tel"
+                required
+                autocomplete="tel"
+                data-mask="phone"
+                value="{{ form_data.get('phone', '') }}"
+                aria-describedby="hint-phone"
+                data-error="err-phone"
+                placeholder="+7 (927) 000-00-00"
+              >
+              <div id="err-phone" class="field__error {{ 'is-visible' if errors.get('phone') else '' }}">
+                {{ errors.get('phone', 'Введите корректный российский номер телефона.') }}
+              </div>
+            </div>
+
+            <div class="field">
+              <label class="field__label" for="field-email">Электронная почта (необязательно)</label>
+              <span class="field__hint" id="hint-email">Пришлём копию номера обращения</span>
+              <input
+                class="input {{ 'is-invalid' if errors.get('email') else '' }}"
+                id="field-email"
+                name="email"
+                type="email"
+                autocomplete="email"
+                value="{{ form_data.get('email', '') }}"
+                aria-describedby="hint-email"
+                data-error="err-email"
+                placeholder="name@mail.ru"
+              >
+              <div id="err-email" class="field__error {{ 'is-visible' if errors.get('email') else '' }}">
+                {{ errors.get('email', 'Введите корректный e-mail.') }}
+              </div>
+            </div>
+          </div>
+
+          <div class="field">
+            <label class="field__label" for="field-subject">Тема обращения <span class="field__req">*</span></label>
+            <span class="field__hint" id="hint-subject">От 3 до 160 символов</span>
+            <input
+              class="input {{ 'is-invalid' if errors.get('subject') else '' }}"
+              id="field-subject"
+              name="subject"
+              type="text"
+              required
+              minlength="3"
+              maxlength="160"
+              value="{{ form_data.get('subject', '') }}"
+              aria-describedby="hint-subject"
+              data-error="err-subject"
+              placeholder="Например: вопрос о прослушивании на фортепиано"
+            >
+            <div id="err-subject" class="field__error {{ 'is-visible' if errors.get('subject') else '' }}">
+              {{ errors.get('subject', 'Укажите тему обращения (от 3 символов).') }}
+            </div>
+          </div>
+
+          <div class="field">
+            <label class="field__label" for="field-message">Сообщение <span class="field__req">*</span></label>
+            <span class="field__hint" id="hint-message">Опишите вопрос (от 10 до 2000 символов)</span>
+            <textarea
+              class="textarea {{ 'is-invalid' if errors.get('message') else '' }}"
+              id="field-message"
+              name="message"
+              required
+              minlength="10"
+              maxlength="2000"
+              aria-describedby="hint-message"
+              data-error="err-message"
+              placeholder="Напишите ваш вопрос…"
+            >{{ form_data.get('message', '') }}</textarea>
+            <div id="err-message" class="field__error {{ 'is-visible' if errors.get('message') else '' }}">
+              {{ errors.get('message', 'Текст сообщения должен содержать не менее 10 символов.') }}
+            </div>
+          </div>
+
+          <div class="field">
+            <label class="checkbox-field" for="field-consent_pdn">
+              <input
+                type="checkbox"
+                id="field-consent_pdn"
+                name="consent_pdn"
+                value="1"
+                required
+                {% if form_data.get('consent_pdn') %}checked{% endif %}
+                data-error="err-consent_pdn"
+              >
+              <span>Даю согласие на обработку персональных данных в соответствии с 152-ФЗ <span class="field__req">*</span></span>
+            </label>
+            <div id="err-consent_pdn" class="field__error {{ 'is-visible' if errors.get('consent_pdn') else '' }}">
+              {{ errors.get('consent_pdn', 'Отметьте согласие на обработку персональных данных.') }}
+            </div>
+          </div>
+
+          <div>
+            <button type="submit" class="btn btn--primary" data-busy-text="Отправляем обращение…">
+              Отправить обращение
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

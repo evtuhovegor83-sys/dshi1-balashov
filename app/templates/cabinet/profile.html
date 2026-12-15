@@ -1,0 +1,88 @@
+{% extends "cabinet/base_cabinet.html" %}
+{% from "macros/ui.html" import alert_box, error_summary %}
+
+{% block title %}Профиль — Кабинет родителя — {{ site.school_short_name }}{% endblock %}
+{% block workspace_title %}Профиль родителя{% endblock %}
+
+{% block workspace_body %}
+  {% if saved %}
+    {{ alert_box('success', 'Контактные данные сохранены') }}
+  {% endif %}
+  {% if pwd_saved %}
+    {{ alert_box('success', 'Пароль успешно изменён') }}
+  {% endif %}
+
+  <div style="display:grid; grid-template-columns:1.2fr 1fr; gap:var(--space-5); align-items:start;" class="profile-grid">
+    <div class="panel">
+      <h2 style="font-size:var(--text-xl);">Личные данные</h2>
+      {{ error_summary(errors) }}
+      <form method="post" action="/cabinet/profile" class="form-stack" data-guard-submit="1" novalidate>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <div class="form-row">
+          <div class="field">
+            <label class="field__label" for="field-last_name">Фамилия <span class="field__req">*</span></label>
+            <input class="input {{ 'is-invalid' if errors.get('last_name') else '' }}" id="field-last_name" name="last_name" type="text" required data-validate="fio" value="{{ form_data.get('last_name', '') }}">
+            <div class="field__error {{ 'is-visible' if errors.get('last_name') else '' }}">{{ errors.get('last_name', '') }}</div>
+          </div>
+          <div class="field">
+            <label class="field__label" for="field-first_name">Имя <span class="field__req">*</span></label>
+            <input class="input {{ 'is-invalid' if errors.get('first_name') else '' }}" id="field-first_name" name="first_name" type="text" required data-validate="fio" value="{{ form_data.get('first_name', '') }}">
+            <div class="field__error {{ 'is-visible' if errors.get('first_name') else '' }}">{{ errors.get('first_name', '') }}</div>
+          </div>
+        </div>
+        <div class="field">
+          <label class="field__label" for="field-patronymic">Отчество</label>
+          <input class="input {{ 'is-invalid' if errors.get('patronymic') else '' }}" id="field-patronymic" name="patronymic" type="text" data-validate="fio" value="{{ form_data.get('patronymic', '') }}">
+          <div class="field__error {{ 'is-visible' if errors.get('patronymic') else '' }}">{{ errors.get('patronymic', '') }}</div>
+        </div>
+        <div class="form-row">
+          <div class="field">
+            <label class="field__label" for="field-phone">Телефон <span class="field__req">*</span></label>
+            <input class="input mono {{ 'is-invalid' if errors.get('phone') else '' }}" id="field-phone" name="phone" type="tel" required data-mask="phone" value="{{ form_data.get('phone', '') }}">
+            <div class="field__error {{ 'is-visible' if errors.get('phone') else '' }}">{{ errors.get('phone', '') }}</div>
+          </div>
+          <div class="field">
+            <label class="field__label" for="field-email">E-mail <span class="field__req">*</span></label>
+            <input class="input {{ 'is-invalid' if errors.get('email') else '' }}" id="field-email" name="email" type="email" required value="{{ form_data.get('email', '') }}">
+            <div class="field__error {{ 'is-visible' if errors.get('email') else '' }}">{{ errors.get('email', '') }}</div>
+          </div>
+        </div>
+        <div>
+          <button type="submit" class="btn btn--primary" data-busy-text="Сохраняем…">Сохранить изменения</button>
+        </div>
+      </form>
+    </div>
+
+    <div class="panel">
+      <h2 style="font-size:var(--text-xl);">Смена пароля</h2>
+      {{ error_summary(pwd_errors) }}
+      <form method="post" action="/cabinet/profile/password" class="form-stack" data-guard-submit="1" novalidate>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <div class="field">
+          <label class="field__label" for="field-current_password">Текущий пароль <span class="field__req">*</span></label>
+          <input class="input {{ 'is-invalid' if pwd_errors.get('current_password') else '' }}" id="field-current_password" name="current_password" type="password" required>
+          <div class="field__error {{ 'is-visible' if pwd_errors.get('current_password') else '' }}">{{ pwd_errors.get('current_password', '') }}</div>
+        </div>
+        <div class="field">
+          <label class="field__label" for="field-new_password">Новый пароль <span class="field__req">*</span></label>
+          <span class="field__hint">От 8 символов, буква и цифра</span>
+          <input class="input {{ 'is-invalid' if pwd_errors.get('new_password') else '' }}" id="field-new_password" name="new_password" type="password" required minlength="8" data-password-meter="prof-pwd-meter">
+          <div id="prof-pwd-meter" class="pwd-meter" data-level="0">
+            <div class="pwd-meter__bars"><div class="pwd-meter__seg"></div><div class="pwd-meter__seg"></div><div class="pwd-meter__seg"></div></div>
+            <div class="pwd-meter__text">Минимум 8 символов, буква и цифра</div>
+          </div>
+          <div class="field__error {{ 'is-visible' if pwd_errors.get('new_password') else '' }}">{{ pwd_errors.get('new_password', '') }}</div>
+        </div>
+        <div class="field">
+          <label class="field__label" for="field-confirm_password">Повторите новый пароль <span class="field__req">*</span></label>
+          <input class="input {{ 'is-invalid' if pwd_errors.get('confirm_password') else '' }}" id="field-confirm_password" name="confirm_password" type="password" required minlength="8">
+          <div class="field__error {{ 'is-visible' if pwd_errors.get('confirm_password') else '' }}">{{ pwd_errors.get('confirm_password', '') }}</div>
+        </div>
+        <div>
+          <button type="submit" class="btn btn--secondary" data-busy-text="Обновляем…">Обновить пароль</button>
+        </div>
+      </form>
+    </div>
+  </div>
+  <style>@media (max-width: 900px) { .profile-grid { grid-template-columns: 1fr !important; } }</style>
+{% endblock %}

@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% from "macros/ui.html" import alert_box, error_summary %}
+
+{% block title %}Восстановление пароля — {{ site.school_short_name }}{% endblock %}
+
+{% block content %}
+<section class="section">
+  <div class="container container--prose">
+    <h1>Восстановление пароля</h1>
+    <p class="lead">Укажите электронную почту, привязанную к учётной записи. Мы сформируем одноразовую ссылку для смены пароля.</p>
+
+    {% if sent %}
+      {{ alert_box('success', 'Запрос обработан', 'Если указанный адрес зарегистрирован, письмо со ссылкой на сброс пароля отправлено (в демо-режиме оно записано в журнал исходящей почты).') }}
+    {% endif %}
+
+    {{ error_summary(errors) }}
+
+    <div class="panel">
+      <form method="post" action="/auth/forgot" class="form-stack" data-guard-submit="1" novalidate>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <div class="field">
+          <label class="field__label" for="field-email">Электронная почта <span class="field__req">*</span></label>
+          <span class="field__hint" id="hint-email">Формат: name@mail.ru</span>
+          <input
+            class="input {{ 'is-invalid' if errors.get('email') else '' }}"
+            id="field-email"
+            name="email"
+            type="email"
+            required
+            autocomplete="email"
+            spellcheck="false"
+            value="{{ form_data.get('email', '') }}"
+            aria-describedby="hint-email"
+            data-error="err-email"
+          >
+          <div id="err-email" class="field__error {{ 'is-visible' if errors.get('email') else '' }}">
+            {{ errors.get('email', 'Введите корректный e-mail.') }}
+          </div>
+        </div>
+        <div style="display:flex; gap:var(--space-3); align-items:center;">
+          <button type="submit" class="btn btn--primary" data-busy-text="Отправляем…">Отправить ссылку</button>
+          <a class="btn btn--ghost" href="/auth/login">Вернуться ко входу</a>
+        </div>
+      </form>
+    </div>
+  </div>
+</section>
+{% endblock %}
